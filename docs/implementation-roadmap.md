@@ -2,7 +2,7 @@
 
 Milestones **M0–M18**. Each milestone is small enough to review, ships tested code, and ends with the report format required by brief Part 19. **No calendar dates are promised.** Sizes are relative effort (S < M < L) so that scope can be traded off; a measured velocity is available only after M1 and M2 are done, and dates will be proposed then.
 
-This roadmap deliberately differs from the brief's Part 15 phase order in three places — see §2. Each is recorded in `decision-log.md` and can be vetoed.
+This roadmap deliberately differs from the brief's Part 16 phase order in two places — see §2.
 
 ## 1. Milestone summary
 
@@ -30,13 +30,12 @@ This roadmap deliberately differs from the brief's Part 15 phase order in three 
 
 Parallelism: M3, M5 and M14 do not depend on the member journey and can run alongside M2/M4 if more than one stream is working. Within one stream the order above is the recommended sequence.
 
-## 2. Deviations from the brief's phase order (Part 15)
+## 2. Deviations from the brief's phase order
 
 | # | Brief | This plan | Reason |
 |---|---|---|---|
 | ADR-016 | Admin console in Phase 6, after profiles and discovery | **Admin auth, RBAC and the audit viewer move to M5, before review (M7)** | Profile publication requires a reviewer; a reviewer needs an authenticated, MFA-protected, audited admin surface. Building review first would mean building it twice or shipping it unprotected |
-| ADR-014 | Payments in Phase 7, **before** the Phase 9 pilot (which includes "payment and webhook reconciliation tests") | **Payments after the pilot (M17)**, with a **free-plan entitlement stub in M8**; the payment tests move to M17 | Part 16 allows the full premium catalog and coupons to follow the core MVP, and OD-07–OD-10 (pricing, recurring billing, refunds, gateway) are unanswered and must not be invented. This is a judgement call, not something the brief instructs: M17 can be pulled forward at any time. The stub makes entitlement checks real from M8 so M17 only adds ways to *acquire* entitlements |
-| ADR-021 | Verification workflow inside Phase 6 | **Verification data model in M7; workflow and badge post-MVP**, badge behind a flag that stays off | OD-03/04 (what qualifies someone as Koli Mahadev, what evidence, what the badge means) are unanswered; Part 17 says not to invent them and Part 16 lists "additional verification/document workflows" as phaseable |
+| ADR-014 | Payments in the main sequence | **Payments after the pilot (M17)**, with a **free-plan entitlement stub in M8** | Brief Part 16 puts commercial launch after a safe pilot, and OD-07–OD-10 (pricing, recurring billing, refunds, gateway) are unanswered. The stub makes entitlement checks real from M8 so M17 only adds ways to *acquire* entitlements |
 
 Nothing in the brief's scope is dropped; every feature appears in exactly one milestone below.
 
