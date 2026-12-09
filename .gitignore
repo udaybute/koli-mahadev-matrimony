@@ -1,0 +1,16 @@
+node_modules
+.pnpm-store
+dist
+.next
+.turbo
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+apps/api/src/generated
+playwright-report
+test-results
+.DS_Store
+*.log
+apps/web/next-env.d.ts

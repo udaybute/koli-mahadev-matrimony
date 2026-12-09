@@ -1,0 +1,114 @@
+// System-level tables for Milestone 1. Domain tables arrive with their milestones.
+// Partial indexes use Prisma's preview feature so schema and migrations agree.
+
+generator client {
+  provider            = "prisma-client"
+  previewFeatures     = ["partialIndexes"]
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum IdempotencyStatus {
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("idempotency_status")
+}
+
+model FeatureFlag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  enabled   Boolean  @default(false)
+  rules     Json?
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feature_flag")
+}
+
+model SystemSetting {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  value     Json
+  updatedBy String?  @map("updated_by") @db.Uuid
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("system_setting")
+}
+
+model LookupValue {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  category  String
+  code      String
+  /// { en, mr, hi } display labels
+  labels    Json
+  sortOrder Int      @default(0) @map("sort_order")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([category, code])
+  @@map("lookup_value")
+}
+
+/// Transactional outbox (ADR-007): written in the same transaction as the state change.
+model OutboxEvent {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  aggregateType String    @map("aggregate_type")
+  aggregateId   String    @map("aggregate_id") @db.Uuid
+  type          String
+  /// Reference ids only. Never PII, OTPs or message bodies.
+  payload       Json
+  availableAt   DateTime  @default(now()) @map("available_at") @db.Timestamptz(3)
+  publishedAt   DateTime? @map("published_at") @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([availableAt], where: raw("published_at IS NULL"), map: "outbox_event_pending_idx")
+  @@map("outbox_event")
+}
+
+model IdempotencyKey {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  scope          String
+  key            String
+  requestHash    String            @map("request_hash")
+  status         IdempotencyStatus @default(IN_PROGRESS)
+  responseStatus Int?              @map("response_status")
+  responseBody   Json?             @map("response_body")
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt      DateTime          @map("expires_at") @db.Timestamptz(3)
+
+  @@unique([scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_key")
+}
+
+/// Append-only (trigger + INSERT-only role, see the migration).
+model AuditLog {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  at         DateTime @default(now()) @db.Timestamptz(3)
+  actorType  String   @map("actor_type")
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String?  @map("entity_type")
+  entityId   String?  @map("entity_id")
+  outcome    String
+  reason     String?
+  /// Redacted before/after snapshots.
+  before     Json?
+  after      Json?
+  ipPrefix   String?  @map("ip_prefix")
+  requestId  String?  @map("request_id")
+  prevHash   String?  @map("prev_hash")
+
+  @@index([entityType, entityId, at(sort: Desc)])
+  @@index([actorId, at(sort: Desc)])
+  @@index([action, at(sort: Desc)])
+  @@map("audit_log")
+}

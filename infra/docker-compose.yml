@@ -1,0 +1,84 @@
+# Local development services. Sized for an 8 GB laptop (see mem_limit on each service).
+# Start:  pnpm infra:up      Stop:  pnpm infra:down      Wipe data:  pnpm infra:reset
+name: kmm
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kmm_owner # owns the schema; used by migrations only
+      POSTGRES_PASSWORD: kmm_owner_dev
+      POSTGRES_DB: kmm_dev
+    command:
+      ['postgres', '-c', 'shared_buffers=96MB', '-c', 'max_connections=50', '-c', 'timezone=UTC']
+    ports: ['127.0.0.1:5432:5432']
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    mem_limit: 384m
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kmm_owner -d kmm_dev']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # BullMQ requires noeviction, otherwise Redis may silently drop queued jobs.
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'no',
+        '--maxmemory',
+        '128mb',
+        '--maxmemory-policy',
+        'noeviction',
+      ]
+    ports: ['127.0.0.1:6379:6379']
+    mem_limit: 160m
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+    restart: unless-stopped
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: kmm_minio
+      MINIO_ROOT_PASSWORD: kmm_minio_dev_secret
+    ports: ['127.0.0.1:9000:9000', '127.0.0.1:9001:9001']
+    volumes: [miniodata:/data]
+    mem_limit: 256m
+
+  # One-shot job: creates the private buckets. Exits when done.
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
+    depends_on: [minio]
+    restart: 'no'
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        until mc alias set local http://minio:9000 kmm_minio kmm_minio_dev_secret >/dev/null 2>&1; do sleep 1; done
+        mc mb --ignore-existing local/kmm-quarantine local/kmm-photos
+        mc anonymous set none local/kmm-quarantine
+        mc anonymous set none local/kmm-photos
+        echo "buckets ready (private)"
+    mem_limit: 64m
+
+  # Catches every outgoing email locally. Open http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports: ['127.0.0.1:1025:1025', '127.0.0.1:8025:8025']
+    mem_limit: 64m
+
+volumes:
+  pgdata:
+  miniodata:

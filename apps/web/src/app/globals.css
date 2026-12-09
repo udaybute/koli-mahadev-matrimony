@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import '@kmm/ui/tokens.css';
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/playfair-display/index.css';
+@import '@fontsource-variable/noto-sans-devanagari/index.css';
+
+/* Tailwind must also scan the shared UI package for its class names. */
+@source '../../../../packages/ui/dist';
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-surface font-sans text-body-md text-on-surface antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  /* Marathi and Hindi use Devanagari type everywhere, headings included. */
+  :lang(mr) body,
+  :lang(hi) body,
+  :lang(mr) :is(h1, h2, h3),
+  :lang(hi) :is(h1, h2, h3) {
+    font-family: var(--font-devanagari);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

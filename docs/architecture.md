@@ -67,7 +67,7 @@ Observed on the npm registry from this workspace on **2026-12-05** (registry `la
 
 | Area | Package | Observed | Plan |
 |---|---|---|---|
-| Runtime | Node.js | 22.23 in this workspace | Prefer current Active LTS (24) if the spike passes; Node 22 is acceptable until its end of life. Prisma needs `^20.19 \|\| ^22.12 \|\| >=24`, Next ≥ 20.9, Nest ≥ 20 |
+| Runtime | Node.js | 22.23 in this workspace | Target **Node 24 or 26** (both LTS as of 2026-12-07: 26 is the current Active LTS; 24 is in maintenance until 30 Apr 2028 — per endoflife.date). **Node 22 ends support on 30 Apr 2027**, so it is not a baseline for a new production project even though it is what this workspace runs. The M1 spike decides between 24 and 26 and the repo pins it in `.node-version`. Prisma needs `^20.19 \|\| ^22.12 \|\| >=24`, Next ≥ 20.9, Nest ≥ 20 |
 | Package manager | pnpm | 10.28.0 installed; registry latest 12.26.0 | Pin exactly via `packageManager` (Corepack) after a quick install test |
 | Monorepo | turbo | 2.11.13 | Use Turborepo |
 | Language | TypeScript | latest 7.0.2; 6.0.3 is the last 6.x | **Pin 6.0.x.** `typescript-eslint` currently declares `typescript >=4.8.4 <6.1.0`, so TS 7 is not yet supported by our lint tooling |

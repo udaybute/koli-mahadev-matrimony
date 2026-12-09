@@ -1,0 +1,11 @@
+node_modules
+.next
+dist
+coverage
+pnpm-lock.yaml
+apps/api/src/generated
+apps/api/prisma/migrations
+docs
+packages/api-client/src/schema.d.ts
+packages/api-client/openapi.json
+apps/web/next-env.d.ts

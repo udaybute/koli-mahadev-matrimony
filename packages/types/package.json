@@ -1,0 +1,20 @@
+{
+  "name": "@kmm/types",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@kmm/constants": "workspace:*",
+    "@kmm/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "@kmm/config": "workspace:*",
+    "@types/node": "24.19.4"
+  }
+}

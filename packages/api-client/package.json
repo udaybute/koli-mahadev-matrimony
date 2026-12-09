@@ -1,0 +1,25 @@
+{
+  "name": "@kmm/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "build": "node scripts/generate.mjs && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src scripts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kmm/constants": "workspace:*",
+    "openapi-fetch": "0.17.0"
+  },
+  "devDependencies": {
+    "@kmm/config": "workspace:*",
+    "@kmm/validation": "workspace:*",
+    "@types/node": "24.19.4",
+    "openapi-typescript": "7.13.0",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "extends": "@kmm/config/tsconfig.lib.json",
+  "include": ["src"],
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "lib": ["ES2023", "DOM"],
+    "noEmit": false
+  }
+}

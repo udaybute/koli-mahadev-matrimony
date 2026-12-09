@@ -1,0 +1,46 @@
+{
+  "brand": {
+    "name": "Koli Mahadev Matrimony",
+    "tagline": "A Community. A Tradition. A Lifetime Connection."
+  },
+  "nav": {
+    "home": "Home",
+    "login": "Log in",
+    "register": "Create profile",
+    "language": "Language"
+  },
+  "home": {
+    "title": "Find a life partner within the Koli Mahadev community",
+    "subtitle": "A trusted, privacy-first matrimony service for adult members and their families.",
+    "cta": "Create your profile"
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Please check the highlighted fields.",
+    "UNAUTHENTICATED": "Please log in to continue.",
+    "FORBIDDEN": "You do not have access to this.",
+    "NOT_FOUND": "We could not find what you were looking for.",
+    "CONFLICT": "This action conflicts with the current state. Please refresh and try again.",
+    "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different details.",
+    "RATE_LIMITED": "Too many attempts. Please wait a moment and try again.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again shortly.",
+    "INTERNAL": "Something went wrong on our side. Please try again.",
+    "BAD_REQUEST": "The request was not valid.",
+    "CURSOR_INVALID": "The list position is no longer valid. Please reload.",
+    "SESSION_EXPIRED": "Your session has expired. Please log in again.",
+    "VERSION_CONFLICT": "This was changed elsewhere. Please reload and try again.",
+    "IDEMPOTENCY_KEY_REQUIRED": "This request could not be processed. Please try again.",
+    "PAYLOAD_TOO_LARGE": "The file or request is too large.",
+    "UNSUPPORTED_MEDIA_TYPE": "This file type is not supported.",
+    "MAINTENANCE": "We are doing maintenance. Please try again soon."
+  },
+  "pages": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you are looking for does not exist or has moved.",
+    "errorTitle": "Something went wrong",
+    "errorBody": "Please try again. If the problem continues, contact support.",
+    "tryAgain": "Try again",
+    "goHome": "Go to home page",
+    "maintenanceTitle": "We will be back soon",
+    "maintenanceBody": "We are making improvements. Please check back in a little while."
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "@kmm/config/tsconfig.lib.json",
+  "include": ["src"],
+  "compilerOptions": { "outDir": "dist", "rootDir": "src" }
+}

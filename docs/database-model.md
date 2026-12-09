@@ -421,7 +421,7 @@ CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON audit_log
 | Second ACTIVE subscription / an EXPIRED one | rejected / accepted | rejected / accepted |
 | `UPDATE`, `DELETE`, `TRUNCATE` on audit log | all rejected | all rejected |
 
-Caveats: the age CHECK uses `CURRENT_DATE` (stable, not immutable) — acceptable because a person only gets older, so a dump/restore re-validates; `CURRENT_DATE` follows the database session time zone, so the application role is configured with `ALTER ROLE … SET timezone = 'Asia/Kolkata'` and a boundary test (the day someone turns 18, evaluated in IST) runs in M2/M4 — otherwise the DB would reject a new adult for the first 5½ hours of their birthday; the service also validates in `Asia/Kolkata`. Prisma cannot declare these objects; they ship as hand-written migration SQL with a drift test.
+Caveats: the age CHECK uses `CURRENT_DATE` (stable, not immutable) — acceptable because a person only gets older, so a dump/restore re-validates; `CURRENT_DATE` follows the database session time zone, and application sessions are forced to UTC (Prisma's pg adapter assumes UTC; a role-level `Asia/Kolkata` shifted every timestamptz read by 5½ h, so it must not be set). The constraint therefore has to use an explicit `(now() AT TIME ZONE 'Asia/Kolkata')::date` instead of `CURRENT_DATE` when it is written in M2, with a boundary test (the day someone turns 18, evaluated in IST) in M2/M4 — otherwise the DB would reject a new adult for the first 5½ hours of their birthday; the service also validates in `Asia/Kolkata`. Prisma cannot declare these objects; they ship as hand-written migration SQL with a drift test.
 
 ## 6. Discovery index plan (to be tuned with `EXPLAIN` on a seeded 100 k-row dataset in M8)
 

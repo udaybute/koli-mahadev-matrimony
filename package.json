@@ -1,0 +1,38 @@
+{
+  "name": "koli-mahadev-matrimony",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose -f infra/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/docker-compose.yml down",
+    "infra:reset": "docker compose -f infra/docker-compose.yml down -v",
+    "db:generate": "pnpm --filter @kmm/api db:generate",
+    "db:migrate": "pnpm --filter @kmm/api db:migrate",
+    "db:status": "pnpm --filter @kmm/api db:status",
+    "check:arch": "depcruise --config .dependency-cruiser.cjs apps packages --no-progress",
+    "check:i18n": "pnpm --filter @kmm/i18n check",
+    "setup:env": "node scripts/setup-env.mjs",
+    "check:arch:selftest": "node scripts/check-arch-selftest.mjs",
+    "db:drift": "pnpm --filter @kmm/api db:drift"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@kmm/config": "workspace:*",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}

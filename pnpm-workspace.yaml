@@ -1,0 +1,12 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+# pnpm 10 does not run dependency install scripts unless allow-listed.
+onlyBuiltDependencies:
+  - '@swc/core'
+  - esbuild
+  - prisma
+  - '@prisma/engines'
+  - sharp
+  - unrs-resolver

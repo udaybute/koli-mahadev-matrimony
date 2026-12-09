@@ -1,0 +1,22 @@
+{
+  "name": "@kmm/validation",
+  "version": "0.0.0",
+  "private": true,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@kmm/constants": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@kmm/config": "workspace:*",
+    "@types/node": "24.19.4",
+    "vitest": "5.1.2"
+  }
+}
