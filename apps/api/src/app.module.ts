@@ -7,6 +7,7 @@ import { APP_CONFIG, type AppConfig } from './config/env.js';
 import { DatabaseModule } from './infra/database/database.module.js';
 import { PrismaModule } from './infra/prisma/prisma.module.js';
 import { RedisModule } from './infra/redis/redis.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { SystemModule } from './modules/system/system.module.js';
 
 @Module({
@@ -21,6 +22,7 @@ import { SystemModule } from './modules/system/system.module.js';
     PrismaModule,
     CommonModule,
     SystemModule,
+    AuthModule,
   ],
 })
 export class AppModule {}

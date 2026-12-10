@@ -271,6 +271,12 @@
                   "PAYLOAD_TOO_LARGE",
                   "UNSUPPORTED_MEDIA_TYPE",
                   "RATE_LIMITED",
+                  "OTP_INVALID",
+                  "OTP_EXPIRED",
+                  "OTP_TOO_MANY_ATTEMPTS",
+                  "OTP_COOLDOWN",
+                  "OTP_SEND_LIMIT",
+                  "SMS_UNAVAILABLE",
                   "INTERNAL",
                   "SERVICE_UNAVAILABLE",
                   "MAINTENANCE"

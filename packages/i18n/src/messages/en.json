@@ -31,7 +31,13 @@
     "IDEMPOTENCY_KEY_REQUIRED": "This request could not be processed. Please try again.",
     "PAYLOAD_TOO_LARGE": "The file or request is too large.",
     "UNSUPPORTED_MEDIA_TYPE": "This file type is not supported.",
-    "MAINTENANCE": "We are doing maintenance. Please try again soon."
+    "MAINTENANCE": "We are doing maintenance. Please try again soon.",
+    "OTP_INVALID": "That code is not correct. Please check it and try again.",
+    "OTP_EXPIRED": "This code has expired. Please request a new one.",
+    "OTP_TOO_MANY_ATTEMPTS": "Too many incorrect attempts. Please request a new code.",
+    "OTP_COOLDOWN": "Please wait a little before requesting another code.",
+    "OTP_SEND_LIMIT": "Too many codes were requested. Please try again later.",
+    "SMS_UNAVAILABLE": "We could not send the code right now. Please try again shortly."
   },
   "pages": {
     "notFoundTitle": "Page not found",
