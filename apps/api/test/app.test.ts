@@ -107,7 +107,7 @@ describe('error envelope', () => {
   it('returns 422 VALIDATION_FAILED with per-field codes', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/probe/otp')
-      .send({ mobile: '123', locale: 'xx' })
+      .send({ mobile: '123', locale: 'xx', purpose: 'LOGIN' })
       .expect(422);
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
     const paths = res.body.error.details.fields.map((f: { path: string }) => f.path).sort();
@@ -116,7 +116,7 @@ describe('error envelope', () => {
   it('accepts a valid body', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/probe/otp')
-      .send({ mobile: '+919876543210', locale: 'mr' })
+      .send({ mobile: '+919876543210', locale: 'mr', purpose: 'LOGIN' })
       .expect(201);
     expect(res.body.data.locale).toBe('mr');
   });

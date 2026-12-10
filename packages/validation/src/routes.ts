@@ -1,5 +1,10 @@
 import type { ZodType } from 'zod';
-import { otpRequestResponseSchema, otpRequestSchema } from './auth.js';
+import {
+  otpRequestResponseSchema,
+  otpRequestSchema,
+  otpVerifyResponseSchema,
+  otpVerifySchema,
+} from './auth.js';
 import type { ErrorCode } from './errors.js';
 import { readinessSchema } from './health.js';
 
@@ -35,14 +40,36 @@ export const routes: RouteDefinition[] = [
     responses: { 200: readinessSchema, 503: readinessSchema },
   },
   {
-    // M1 spike only: proves the Zod -> OpenAPI -> client chain. The real OTP flow is built in M2.
     method: 'post',
     path: '/auth/otp/request',
     operationId: 'requestOtp',
-    summary: 'Request a login or registration OTP (spike)',
+    summary:
+      'Request a sign-in or registration OTP (identical response for known and unknown numbers)',
     tag: 'auth',
     body: otpRequestSchema,
     responses: { 200: otpRequestResponseSchema },
-    errors: ['VALIDATION_FAILED', 'RATE_LIMITED'],
+    errors: [
+      'VALIDATION_FAILED',
+      'RATE_LIMITED',
+      'OTP_COOLDOWN',
+      'OTP_SEND_LIMIT',
+      'SMS_UNAVAILABLE',
+    ],
+  },
+  {
+    method: 'post',
+    path: '/auth/otp/verify',
+    operationId: 'verifyOtp',
+    summary: 'Verify an OTP',
+    tag: 'auth',
+    body: otpVerifySchema,
+    responses: { 200: otpVerifyResponseSchema },
+    errors: [
+      'VALIDATION_FAILED',
+      'RATE_LIMITED',
+      'OTP_INVALID',
+      'OTP_EXPIRED',
+      'OTP_TOO_MANY_ATTEMPTS',
+    ],
   },
 ];

@@ -26,6 +26,8 @@ export const envSchema = z.object({
   BLIND_INDEX_KEY: z.string().min(1),
   /** OTP delivery. 'console' prints to the terminal (development and test only). */
   SMS_PROVIDER: z.enum(['console']).default('console'),
+  /** Minimum time an OTP request takes, so known and unknown numbers cannot be told apart by timing. */
+  OTP_MIN_RESPONSE_MS: z.coerce.number().int().min(0).max(5000).default(800),
   /** Bot challenge. 'none' accepts everything (development and test only). */
   CAPTCHA_PROVIDER: z.enum(['none']).default('none'),
   SWAGGER_ENABLED: z

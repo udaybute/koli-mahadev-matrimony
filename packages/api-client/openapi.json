@@ -145,7 +145,7 @@
     "/api/v1/auth/otp/request": {
       "post": {
         "operationId": "requestOtp",
-        "summary": "Request a login or registration OTP (spike)",
+        "summary": "Request a sign-in or registration OTP (identical response for known and unknown numbers)",
         "tags": [
           "auth"
         ],
@@ -167,11 +167,19 @@
                       "mr",
                       "hi"
                     ]
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "SIGNUP",
+                      "LOGIN"
+                    ]
                   }
                 },
                 "required": [
                   "mobile",
-                  "locale"
+                  "locale",
+                  "purpose"
                 ],
                 "additionalProperties": false
               }
@@ -241,7 +249,122 @@
         },
         "x-error-codes": [
           "VALIDATION_FAILED",
-          "RATE_LIMITED"
+          "RATE_LIMITED",
+          "OTP_COOLDOWN",
+          "OTP_SEND_LIMIT",
+          "SMS_UNAVAILABLE"
+        ]
+      }
+    },
+    "/api/v1/auth/otp/verify": {
+      "post": {
+        "operationId": "verifyOtp",
+        "summary": "Verify an OTP",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mobile": {
+                    "type": "string",
+                    "pattern": "^\\+91[6-9]\\d{9}$"
+                  },
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "SIGNUP",
+                      "LOGIN"
+                    ]
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "mobile",
+                  "purpose",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "LOGIN",
+                            "SIGNUP"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "outcome"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "RATE_LIMITED",
+          "OTP_INVALID",
+          "OTP_EXPIRED",
+          "OTP_TOO_MANY_ATTEMPTS"
         ]
       }
     }

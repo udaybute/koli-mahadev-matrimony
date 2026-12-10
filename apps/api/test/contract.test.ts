@@ -16,7 +16,7 @@ afterAll(async () => {
  * Every contract route that is actually implemented must answer exactly as documented.
  * Routes still marked as spikes are skipped until their milestone builds them.
  */
-const SPIKES = new Set(['requestOtp']);
+const SPIKES = new Set<string>();
 
 describe('API matches the Zod contract registry', () => {
   for (const route of routes.filter((r) => r.method === 'get' && !SPIKES.has(r.operationId))) {
@@ -35,6 +35,6 @@ describe('API matches the Zod contract registry', () => {
 
   it('documents every spike route explicitly, so none is forgotten', () => {
     const unimplemented = routes.filter((r) => SPIKES.has(r.operationId)).map((r) => r.operationId);
-    expect(unimplemented).toEqual(['requestOtp']);
+    expect(unimplemented).toEqual([]);
   });
 });

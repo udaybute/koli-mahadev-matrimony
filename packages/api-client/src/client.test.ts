@@ -70,7 +70,7 @@ describe('typed client', () => {
       getCsrfToken: () => 'csrf-123',
     });
     const { data } = await client.POST('/api/v1/auth/otp/request', {
-      body: { mobile: '+919876543210', locale: 'mr' },
+      body: { mobile: '+919876543210', locale: 'mr', purpose: 'LOGIN' },
     });
 
     expect(data?.data.resendAfterSeconds).toBe(30);
@@ -79,7 +79,7 @@ describe('typed client', () => {
     expect(req.url).toBe('http://api.test/api/v1/auth/otp/request');
     expect(req.credentials).toBe('include');
     expect(req.headers.get('x-csrf-token')).toBe('csrf-123');
-    expect(await req.json()).toEqual({ mobile: '+919876543210', locale: 'mr' });
+    expect(await req.json()).toEqual({ mobile: '+919876543210', locale: 'mr', purpose: 'LOGIN' });
   });
 
   it('does not send the CSRF header on GET', async () => {
@@ -97,11 +97,11 @@ describe('typed client', () => {
     // These lines only have to type-check. If one becomes valid, @ts-expect-error fails the build.
     type OtpBody =
       paths['/api/v1/auth/otp/request']['post']['requestBody']['content']['application/json'];
-    const good: OtpBody = { mobile: '+919876543210', locale: 'hi' };
+    const good: OtpBody = { mobile: '+919876543210', locale: 'hi', purpose: 'SIGNUP' };
     // @ts-expect-error mobile must be a string
-    const badMobile: OtpBody = { mobile: 123, locale: 'en' };
+    const badMobile: OtpBody = { mobile: 123, locale: 'en', purpose: 'LOGIN' };
     // @ts-expect-error unsupported locale
-    const badLocale: OtpBody = { mobile: '+919876543210', locale: 'fr' };
+    const badLocale: OtpBody = { mobile: '+919876543210', locale: 'fr', purpose: 'LOGIN' };
     const unknownPath = (client: ReturnType<typeof createApiClient>) =>
       // @ts-expect-error unknown path
       client.GET('/api/v1/does-not-exist');

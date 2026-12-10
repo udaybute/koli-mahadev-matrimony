@@ -11,14 +11,17 @@ export const TEST_ENV = {
   ENCRYPTION_KEYS: 'v1:' + Buffer.alloc(32, 1).toString('base64'),
   ENCRYPTION_ACTIVE_KEY_ID: 'v1',
   BLIND_INDEX_KEY: Buffer.alloc(32, 2).toString('base64'),
+  OTP_MIN_RESPONSE_MS: '0',
 } as const;
 
 export function applyTestEnv(overrides: Record<string, string> = {}): void {
   Object.assign(process.env, TEST_ENV, overrides);
 }
 
-export async function createTestApp(): Promise<NestExpressApplication> {
-  applyTestEnv();
+export async function createTestApp(
+  overrides: Record<string, string> = {},
+): Promise<NestExpressApplication> {
+  applyTestEnv(overrides);
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bufferLogs: true });
   configureApp(app);

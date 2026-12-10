@@ -3,16 +3,22 @@ import { APP_CONFIG, type AppConfig } from '../../config/env.js';
 import { SystemModule } from '../system/index.js';
 import { CAPTCHA_VERIFIER } from './application/captcha/captcha-verifier.js';
 import { NoopCaptchaVerifier } from './application/captcha/noop-captcha.verifier.js';
+import { AuthService } from './application/auth.service.js';
 import { OtpService } from './application/otp.service.js';
 import { ConsoleSmsProvider } from './application/sms/console-sms.provider.js';
 import { SMS_PROVIDER } from './application/sms/sms-provider.js';
 import { OtpRepository } from './data/otp.repository.js';
+import { UserRepository } from './data/user.repository.js';
+import { AuthController } from './http/auth.controller.js';
 
 @Module({
   imports: [SystemModule],
+  controllers: [AuthController],
   providers: [
     OtpRepository,
+    UserRepository,
     OtpService,
+    AuthService,
     {
       provide: SMS_PROVIDER,
       inject: [APP_CONFIG],

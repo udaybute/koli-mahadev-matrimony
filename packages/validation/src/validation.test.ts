@@ -8,13 +8,12 @@ describe('validation schemas', () => {
     expect(indianMobileSchema.safeParse('+915876543210').success).toBe(false);
     expect(indianMobileSchema.safeParse('+91987654321').success).toBe(false);
   });
-  it('requires a supported locale on the OTP request', () => {
-    expect(otpRequestSchema.safeParse({ mobile: '+919876543210', locale: 'mr' }).success).toBe(
-      true,
-    );
-    expect(otpRequestSchema.safeParse({ mobile: '+919876543210', locale: 'fr' }).success).toBe(
-      false,
-    );
+  it('requires a supported locale and a purpose on the OTP request', () => {
+    const base = { mobile: '+919876543210', locale: 'mr', purpose: 'LOGIN' };
+    expect(otpRequestSchema.safeParse(base).success).toBe(true);
+    expect(otpRequestSchema.safeParse({ ...base, locale: 'fr' }).success).toBe(false);
+    expect(otpRequestSchema.safeParse({ ...base, purpose: undefined }).success).toBe(false);
+    expect(otpRequestSchema.safeParse({ ...base, purpose: 'STEP_UP' }).success).toBe(false);
   });
   it('validates the error envelope shape', () => {
     const ok = errorEnvelopeSchema.safeParse({

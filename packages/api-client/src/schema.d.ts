@@ -30,8 +30,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request a login or registration OTP (spike) */
+        /** Request a sign-in or registration OTP (identical response for known and unknown numbers) */
         post: operations["requestOtp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/otp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify an OTP */
+        post: operations["verifyOtp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -157,6 +174,8 @@ export interface operations {
                     mobile: string;
                     /** @enum {string} */
                     locale: "en" | "mr" | "hi";
+                    /** @enum {string} */
+                    purpose: "SIGNUP" | "LOGIN";
                 };
             };
         };
@@ -170,6 +189,67 @@ export interface operations {
                     "application/json": {
                         data: {
                             resendAfterSeconds: number;
+                        };
+                    };
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    verifyOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    mobile: string;
+                    /** @enum {string} */
+                    purpose: "SIGNUP" | "LOGIN";
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            outcome: "LOGIN" | "SIGNUP";
                         };
                     };
                 };
