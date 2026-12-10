@@ -24,6 +24,10 @@ export const envSchema = z.object({
   ENCRYPTION_ACTIVE_KEY_ID: z.string().min(1),
   /** Separate secret for the HMAC blind index. Base64 of 32 random bytes. */
   BLIND_INDEX_KEY: z.string().min(1),
+  /** OTP delivery. 'console' prints to the terminal (development and test only). */
+  SMS_PROVIDER: z.enum(['console']).default('console'),
+  /** Bot challenge. 'none' accepts everything (development and test only). */
+  CAPTCHA_PROVIDER: z.enum(['none']).default('none'),
   SWAGGER_ENABLED: z
     .enum(['true', 'false'])
     .optional()
@@ -54,6 +58,16 @@ export function loadConfig(raw: Record<string, string | undefined> = process.env
   const config = parsed.data;
   if (config.NODE_ENV === 'production' && config.SWAGGER_ENABLED) {
     throw new ConfigError(['SWAGGER_ENABLED: must not be enabled in production']);
+  }
+  if (config.NODE_ENV === 'production') {
+    const problems: string[] = [];
+    if (config.SMS_PROVIDER === 'console') {
+      problems.push('SMS_PROVIDER: "console" is not allowed in production');
+    }
+    if (config.CAPTCHA_PROVIDER === 'none') {
+      problems.push('CAPTCHA_PROVIDER: "none" is not allowed in production');
+    }
+    if (problems.length > 0) throw new ConfigError(problems);
   }
   return config;
 }
