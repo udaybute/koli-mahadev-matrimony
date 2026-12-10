@@ -112,3 +112,174 @@ model AuditLog {
   @@index([action, at(sort: Desc)])
   @@map("audit_log")
 }
+
+// ---------------------------------------------------------------------------
+// Milestone 2: identity, sessions, OTP, consent. Hashes and ciphertext are TEXT
+// (hex / encoded strings) to match CryptoService. The user table is app_user because
+// "user" is a reserved word in PostgreSQL.
+// ---------------------------------------------------------------------------
+
+enum AccountStatus {
+  ACTIVE
+  PAUSED
+  SUSPENDED
+  DELETION_PENDING
+  DELETED
+
+  @@map("account_status")
+}
+
+enum OtpPurpose {
+  SIGNUP
+  LOGIN
+  STEP_UP
+
+  @@map("otp_purpose")
+}
+
+enum ConsentType {
+  TERMS
+  PRIVACY
+  COMMUNITY_DECLARATION
+  AGE_DECLARATION
+
+  @@map("consent_type")
+}
+
+enum ProfilePublicationStatus {
+  DRAFT
+  SUBMITTED
+  PENDING_REVIEW
+  CHANGES_REQUESTED
+  PUBLISHED
+  REJECTED
+  SUSPENDED
+
+  @@map("profile_publication_status")
+}
+
+model AppUser {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  /// AES-256-GCM ciphertext of the E.164 number.
+  mobileEnc        String        @map("mobile_enc")
+  /// HMAC blind index of the number, for lookup and uniqueness.
+  mobileHash       String        @unique @map("mobile_hash")
+  mobileVerifiedAt DateTime?     @map("mobile_verified_at") @db.Timestamptz(3)
+  status           AccountStatus @default(ACTIVE)
+  /// en | mr | hi (CHECK constraint in the migration).
+  locale           String        @default("mr")
+  deletedAt        DateTime?     @map("deleted_at") @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  sessions       UserSession[]
+  consentRecords ConsentRecord[]
+  profile        Profile?
+
+  @@index([status])
+  @@map("app_user")
+}
+
+/// No foreign key to app_user on purpose: before OTP success no account exists.
+model OtpChallenge {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  purpose           OtpPurpose
+  mobileHash        String     @map("mobile_hash")
+  codeHash          String     @map("code_hash")
+  salt              String
+  attempts          Int        @default(0)
+  maxAttempts       Int        @default(5) @map("max_attempts")
+  resendCount       Int        @default(0) @map("resend_count")
+  lastSentAt        DateTime   @map("last_sent_at") @db.Timestamptz(3)
+  expiresAt         DateTime   @map("expires_at") @db.Timestamptz(3)
+  consumedAt        DateTime?  @map("consumed_at") @db.Timestamptz(3)
+  ipHash            String?    @map("ip_hash")
+  deviceId          String?    @map("device_id")
+  providerMessageId String?    @map("provider_message_id")
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([mobileHash, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@map("otp_challenge")
+}
+
+/// Holds the verified number between OTP success and account creation. Stores nothing on "No".
+model SignupSession {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  tokenHash          String   @unique @map("token_hash")
+  mobileHash         String   @map("mobile_hash")
+  eligibilityAnswers Json?    @map("eligibility_answers")
+  expiresAt          DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("signup_session")
+}
+
+model UserSession {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash")
+  /// Rotation family: reuse of a rotated token revokes the whole family.
+  familyId       String    @map("family_id") @db.Uuid
+  deviceLabel    String?   @map("device_label")
+  ipPrefix       String?   @map("ip_prefix")
+  approxLocation String?   @map("approx_location")
+  lastSeenAt     DateTime  @map("last_seen_at") @db.Timestamptz(3)
+  /// Absolute expiry (90 days). Idle expiry (30 days) is lastSeenAt + 30 days.
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  revokeReason   String?   @map("revoke_reason")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@map("user_session")
+}
+
+model ConsentVersion {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  type        ConsentType
+  locale      String
+  version     Int
+  contentHash String      @map("content_hash")
+  effectiveAt DateTime    @map("effective_at") @db.Timestamptz(3)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  records ConsentRecord[]
+
+  @@unique([type, locale, version])
+  @@map("consent_version")
+}
+
+/// Append-only semantics: a withdrawal sets withdrawn_at, rows are never deleted.
+model ConsentRecord {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  consentVersionId String    @map("consent_version_id") @db.Uuid
+  grantedAt        DateTime  @default(now()) @map("granted_at") @db.Timestamptz(3)
+  withdrawnAt      DateTime? @map("withdrawn_at") @db.Timestamptz(3)
+  source           String
+  ipHash           String?   @map("ip_hash")
+
+  user    AppUser        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  version ConsentVersion @relation(fields: [consentVersionId], references: [id], onDelete: Restrict)
+
+  @@index([userId, consentVersionId])
+  @@map("consent_record")
+}
+
+/// M2 creates the draft shell only; M4 adds the profile fields.
+model Profile {
+  id                String                   @id @default(uuid(7)) @db.Uuid
+  userId            String                   @unique @map("user_id") @db.Uuid
+  publicationStatus ProfilePublicationStatus @default(DRAFT) @map("publication_status")
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user AppUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("profile")
+}

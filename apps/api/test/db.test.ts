@@ -54,18 +54,30 @@ describe('privilege matrix for the application role', () => {
       WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE' AND t.table_name <> '_prisma_migrations'
       GROUP BY t.table_name ORDER BY t.table_name`);
     const byTable = Object.fromEntries(rows.map((r) => [r.table_name, r.privs]));
-    expect(byTable['audit_log']).toEqual(['INSERT']);
+    // Tables with a deliberately narrower grant than full CRUD.
+    const narrow: Record<string, string[]> = {
+      audit_log: ['INSERT'],
+      consent_version: ['SELECT'], // published by owner migrations/seeds only
+      consent_record: ['INSERT', 'SELECT', 'UPDATE'], // evidence: never deleted
+      profile: ['INSERT', 'SELECT', 'UPDATE'],
+    };
     for (const [table, privs] of Object.entries(byTable)) {
-      if (table === 'audit_log') continue;
-      expect(privs, table).toEqual(['DELETE', 'INSERT', 'SELECT', 'UPDATE']);
+      expect(privs, table).toEqual(narrow[table] ?? ['DELETE', 'INSERT', 'SELECT', 'UPDATE']);
     }
     expect(Object.keys(byTable).sort()).toEqual([
+      'app_user',
       'audit_log',
+      'consent_record',
+      'consent_version',
       'feature_flag',
       'idempotency_key',
       'lookup_value',
+      'otp_challenge',
       'outbox_event',
+      'profile',
+      'signup_session',
       'system_setting',
+      'user_session',
     ]);
   });
 });
