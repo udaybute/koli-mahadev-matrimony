@@ -35,3 +35,35 @@ export const otpVerifyResponseSchema = z.object({
   outcome: z.enum(['LOGIN', 'SIGNUP']),
 });
 export type OtpVerifyResponse = z.infer<typeof otpVerifyResponseSchema>;
+
+export const signupEligibilitySchema = z.object({
+  isAdult: z.boolean(),
+  isKoliMahadevMember: z.boolean(),
+});
+export type SignupEligibility = z.infer<typeof signupEligibilitySchema>;
+
+export const signupEligibilityResponseSchema = z.object({ next: z.literal('COMPLETE') });
+export type SignupEligibilityResponse = z.infer<typeof signupEligibilityResponseSchema>;
+
+export const consentTypeSchema = z.enum([
+  'TERMS',
+  'PRIVACY',
+  'COMMUNITY_DECLARATION',
+  'AGE_DECLARATION',
+]);
+export type ConsentTypeValue = z.infer<typeof consentTypeSchema>;
+
+/** The current version of every consent text, for every locale. The client picks its own. */
+export const currentConsentsResponseSchema = z.object({
+  consents: z.array(
+    z.object({
+      id: z.string().uuid(),
+      type: consentTypeSchema,
+      locale: localeSchema,
+      version: z.number().int().positive(),
+      contentHash: z.string(),
+      effectiveAt: z.string(),
+    }),
+  ),
+});
+export type CurrentConsentsResponse = z.infer<typeof currentConsentsResponseSchema>;

@@ -1,9 +1,12 @@
 import type { ZodType } from 'zod';
 import {
+  currentConsentsResponseSchema,
   otpRequestResponseSchema,
   otpRequestSchema,
   otpVerifyResponseSchema,
   otpVerifySchema,
+  signupEligibilityResponseSchema,
+  signupEligibilitySchema,
 } from './auth.js';
 import type { ErrorCode } from './errors.js';
 import { readinessSchema } from './health.js';
@@ -71,5 +74,29 @@ export const routes: RouteDefinition[] = [
       'OTP_EXPIRED',
       'OTP_TOO_MANY_ATTEMPTS',
     ],
+  },
+  {
+    method: 'post',
+    path: '/auth/signup/eligibility',
+    operationId: 'answerEligibility',
+    summary: 'Answer the adult and community declarations. A "No" ends signup and stores nothing',
+    tag: 'auth',
+    body: signupEligibilitySchema,
+    responses: { 200: signupEligibilityResponseSchema },
+    errors: [
+      'VALIDATION_FAILED',
+      'RATE_LIMITED',
+      'UNAUTHENTICATED',
+      'SESSION_EXPIRED',
+      'ELIGIBILITY_NOT_MET',
+    ],
+  },
+  {
+    method: 'get',
+    path: '/legal/consents/current',
+    operationId: 'getCurrentConsents',
+    summary: 'Current consent versions (all types and locales)',
+    tag: 'privacy',
+    responses: { 200: currentConsentsResponseSchema },
   },
 ];

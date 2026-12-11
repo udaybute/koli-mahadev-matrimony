@@ -38,7 +38,8 @@
     "OTP_COOLDOWN": "Please wait a little before requesting another code.",
     "OTP_SEND_LIMIT": "Too many codes were requested. Please try again later.",
     "SMS_UNAVAILABLE": "We could not send the code right now. Please try again shortly.",
-    "CAPTCHA_FAILED": "Please complete the security check and try again."
+    "CAPTCHA_FAILED": "Please complete the security check and try again.",
+    "ELIGIBILITY_NOT_MET": "Registration is open to adult (18+) members of the Koli Mahadev community, so we cannot continue."
   },
   "pages": {
     "notFoundTitle": "Page not found",

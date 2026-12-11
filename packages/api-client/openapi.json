@@ -372,6 +372,220 @@
           "OTP_TOO_MANY_ATTEMPTS"
         ]
       }
+    },
+    "/api/v1/auth/signup/eligibility": {
+      "post": {
+        "operationId": "answerEligibility",
+        "summary": "Answer the adult and community declarations. A \"No\" ends signup and stores nothing",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isAdult": {
+                    "type": "boolean"
+                  },
+                  "isKoliMahadevMember": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "isAdult",
+                  "isKoliMahadevMember"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": "string",
+                          "const": "COMPLETE"
+                        }
+                      },
+                      "required": [
+                        "next"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "RATE_LIMITED",
+          "UNAUTHENTICATED",
+          "SESSION_EXPIRED",
+          "ELIGIBILITY_NOT_MET"
+        ]
+      }
+    },
+    "/api/v1/legal/consents/current": {
+      "get": {
+        "operationId": "getCurrentConsents",
+        "summary": "Current consent versions (all types and locales)",
+        "tags": [
+          "privacy"
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "consents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "TERMS",
+                                  "PRIVACY",
+                                  "COMMUNITY_DECLARATION",
+                                  "AGE_DECLARATION"
+                                ]
+                              },
+                              "locale": {
+                                "type": "string",
+                                "enum": [
+                                  "en",
+                                  "mr",
+                                  "hi"
+                                ]
+                              },
+                              "version": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "contentHash": {
+                                "type": "string"
+                              },
+                              "effectiveAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "type",
+                              "locale",
+                              "version",
+                              "contentHash",
+                              "effectiveAt"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "consents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -406,6 +620,7 @@
                   "OTP_SEND_LIMIT",
                   "SMS_UNAVAILABLE",
                   "CAPTCHA_FAILED",
+                  "ELIGIBILITY_NOT_MET",
                   "INTERNAL",
                   "SERVICE_UNAVAILABLE",
                   "MAINTENANCE"

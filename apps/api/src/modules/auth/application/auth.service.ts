@@ -7,6 +7,7 @@ import { CryptoService } from '../../system/index.js';
 import { UserRepository } from '../data/user.repository.js';
 import { CAPTCHA_VERIFIER, type CaptchaVerifier } from './captcha/captcha-verifier.js';
 import { OTP_POLICY, OtpService } from './otp.service.js';
+import { SignupService } from './signup.service.js';
 
 /** After this many OTP requests from one IP in an hour, LOGIN needs a CAPTCHA too (SIGNUP always does). */
 const CAPTCHA_AFTER: RateLimitRule = { name: 'otp-captcha', limit: 3, windowSeconds: 3600 };
@@ -24,6 +25,7 @@ export class AuthService {
     private readonly otp: OtpService,
     private readonly users: UserRepository,
     private readonly crypto: CryptoService,
+    private readonly signup: SignupService,
     private readonly rateLimit: RateLimitService,
     @Inject(CAPTCHA_VERIFIER) private readonly captcha: CaptchaVerifier,
     @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'OTP_MIN_RESPONSE_MS'>,
@@ -68,10 +70,15 @@ export class AuthService {
     });
   }
 
-  async verifyOtp(body: OtpVerify): Promise<OtpVerifyResponse> {
+  /**
+   * `signupToken` is set only for a verified number with no account; the controller turns it
+   * into the signup cookie and never puts it in the body.
+   */
+  async verifyOtp(body: OtpVerify): Promise<{ response: OtpVerifyResponse; signupToken?: string }> {
     await this.otp.verify({ purpose: body.purpose, mobile: body.mobile, code: body.code });
     // Only reached by someone who just proved they hold the number.
-    return { outcome: (await this.hasAccount(body.mobile)) ? 'LOGIN' : 'SIGNUP' };
+    if (await this.hasAccount(body.mobile)) return { response: { outcome: 'LOGIN' } };
+    return { response: { outcome: 'SIGNUP' }, signupToken: await this.signup.start(body.mobile) };
   }
 
   private async hasAccount(mobile: string): Promise<boolean> {

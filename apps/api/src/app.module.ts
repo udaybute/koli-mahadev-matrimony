@@ -8,6 +8,7 @@ import { DatabaseModule } from './infra/database/database.module.js';
 import { PrismaModule } from './infra/prisma/prisma.module.js';
 import { RedisModule } from './infra/redis/redis.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { PrivacyModule } from './modules/privacy/privacy.module.js';
 import { SystemModule } from './modules/system/system.module.js';
 
 @Module({
@@ -23,6 +24,7 @@ import { SystemModule } from './modules/system/system.module.js';
     CommonModule,
     SystemModule,
     AuthModule,
+    PrivacyModule,
   ],
 })
 export class AppModule {}

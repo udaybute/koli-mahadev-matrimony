@@ -28,7 +28,7 @@ describe('auth tables (M2 step 1)', () => {
     const version = (
       await owner.query(
         `INSERT INTO consent_version (id, type, locale, version, content_hash, effective_at)
-         VALUES (gen_random_uuid(), 'TERMS', 'mr', 1, 'authschema-terms', now()) RETURNING id`,
+         VALUES (gen_random_uuid(), 'TERMS', 'mr', 99, 'authschema-terms', now()) RETURNING id`,
       )
     ).rows[0].id as string;
 

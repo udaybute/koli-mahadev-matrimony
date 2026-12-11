@@ -9,22 +9,16 @@ import {
   type OtpVerify,
   type OtpVerifyResponse,
 } from '@kmm/validation';
+import { readCookie } from '../../../common/cookies.js';
 import { RateLimit } from '../../../common/rate-limit.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import { APP_CONFIG, type AppConfig } from '../../../config/env.js';
 import { AuthService } from '../application/auth.service.js';
+import { SIGNUP_COOKIE, signupCookieOptions } from './cookies.js';
 
 const DEVICE_COOKIE = 'kmm_did';
 const DEVICE_ID_FORMAT = /^[A-Za-z0-9_-]{32,64}$/;
 const DEVICE_COOKIE_MAX_AGE_MS = 400 * 24 * 3600 * 1000;
-
-function readCookie(header: string | undefined, name: string): string | undefined {
-  for (const part of (header ?? '').split(';')) {
-    const [key, ...rest] = part.trim().split('=');
-    if (key === name) return rest.join('=');
-  }
-  return undefined;
-}
 
 @Controller('auth/otp')
 export class AuthController {
@@ -62,9 +56,17 @@ export class AuthController {
   @Post('verify')
   @HttpCode(200)
   @RateLimit({ name: 'otp-verify', limit: 60, windowSeconds: 3600 })
-  verify(
+  async verify(
     @Body(new ZodValidationPipe(otpVerifySchema)) body: OtpVerify,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<OtpVerifyResponse> {
-    return this.auth.verifyOtp(body);
+    const { response, signupToken } = await this.auth.verifyOtp(body);
+    if (signupToken) {
+      res.cookie(SIGNUP_COOKIE, signupToken, {
+        ...signupCookieOptions(this.config.NODE_ENV),
+        maxAge: 30 * 60 * 1000,
+      });
+    }
+    return response;
   }
 }
