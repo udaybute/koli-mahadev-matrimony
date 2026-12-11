@@ -51,7 +51,7 @@ describe('auth tables (M2 step 1)', () => {
     await prisma.consentRecord.create({
       data: { userId: user.id, consentVersionId: version, source: 'signup' },
     });
-    const profile = await prisma.profile.create({ data: { userId: user.id } });
+    const profile = await prisma.profile.create({ data: { userId: user.id, createdFor: 'SELF' } });
     expect(profile.publicationStatus).toBe('DRAFT');
   });
 

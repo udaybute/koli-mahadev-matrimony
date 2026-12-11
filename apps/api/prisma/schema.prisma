@@ -146,6 +146,17 @@ enum ConsentType {
   @@map("consent_type")
 }
 
+enum ProfileCreatedFor {
+  SELF
+  SON
+  DAUGHTER
+  BROTHER
+  SISTER
+  OTHER_FAMILY
+
+  @@map("profile_created_for")
+}
+
 enum ProfilePublicationStatus {
   DRAFT
   SUBMITTED
@@ -277,6 +288,7 @@ model ConsentRecord {
 model Profile {
   id                String                   @id @default(uuid(7)) @db.Uuid
   userId            String                   @unique @map("user_id") @db.Uuid
+  createdFor        ProfileCreatedFor        @map("created_for")
   publicationStatus ProfilePublicationStatus @default(DRAFT) @map("publication_status")
   createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)

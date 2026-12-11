@@ -53,6 +53,11 @@ export class SignupService {
     await this.repo.setEligible(session.id);
   }
 
+  /** Idempotency scope for this signup, so a retry works even after the session is used up. */
+  scopeFor(token: string): string {
+    return `signup-complete:${this.hashToken(token)}`;
+  }
+
   purgeExpired(): Promise<number> {
     return this.repo.purgeExpired();
   }

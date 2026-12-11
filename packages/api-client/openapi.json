@@ -586,6 +586,141 @@
           }
         }
       }
+    },
+    "/api/v1/auth/signup/complete": {
+      "post": {
+        "operationId": "completeSignup",
+        "summary": "Create the account, consents and draft profile (needs an Idempotency-Key header)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "createdFor": {
+                    "type": "string",
+                    "enum": [
+                      "SELF",
+                      "SON",
+                      "DAUGHTER",
+                      "BROTHER",
+                      "SISTER",
+                      "OTHER_FAMILY"
+                    ]
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "mr",
+                      "hi"
+                    ]
+                  },
+                  "consents": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "consentVersionId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "required": [
+                        "consentVersionId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "createdFor",
+                  "locale",
+                  "consents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "created": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "created"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "RATE_LIMITED",
+          "UNAUTHENTICATED",
+          "SESSION_EXPIRED",
+          "IDEMPOTENCY_KEY_REQUIRED",
+          "IDEMPOTENCY_KEY_REUSED",
+          "ELIGIBILITY_REQUIRED",
+          "CONSENT_REQUIRED",
+          "CONFLICT"
+        ]
+      }
     }
   },
   "components": {
@@ -621,6 +756,8 @@
                   "SMS_UNAVAILABLE",
                   "CAPTCHA_FAILED",
                   "ELIGIBILITY_NOT_MET",
+                  "ELIGIBILITY_REQUIRED",
+                  "CONSENT_REQUIRED",
                   "INTERNAL",
                   "SERVICE_UNAVAILABLE",
                   "MAINTENANCE"

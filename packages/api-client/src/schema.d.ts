@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/signup/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the account, consents and draft profile (needs an Idempotency-Key header) */
+        post: operations["completeSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -96,7 +113,7 @@ export interface components {
         ErrorEnvelope: {
             error: {
                 /** @enum {string} */
-                code: "BAD_REQUEST" | "CURSOR_INVALID" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "SESSION_EXPIRED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "OTP_INVALID" | "OTP_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OTP_COOLDOWN" | "OTP_SEND_LIMIT" | "SMS_UNAVAILABLE" | "CAPTCHA_FAILED" | "ELIGIBILITY_NOT_MET" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "MAINTENANCE";
+                code: "BAD_REQUEST" | "CURSOR_INVALID" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "SESSION_EXPIRED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "OTP_INVALID" | "OTP_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OTP_COOLDOWN" | "OTP_SEND_LIMIT" | "SMS_UNAVAILABLE" | "CAPTCHA_FAILED" | "ELIGIBILITY_NOT_MET" | "ELIGIBILITY_REQUIRED" | "CONSENT_REQUIRED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "MAINTENANCE";
                 message: string;
                 requestId: string;
                 details?: {
@@ -405,6 +422,71 @@ export interface operations {
                                 contentHash: string;
                                 effectiveAt: string;
                             }[];
+                        };
+                    };
+                };
+            };
+            /** @description Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    completeSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    createdFor: "SELF" | "SON" | "DAUGHTER" | "BROTHER" | "SISTER" | "OTHER_FAMILY";
+                    /** @enum {string} */
+                    locale: "en" | "mr" | "hi";
+                    consents: {
+                        /** Format: uuid */
+                        consentVersionId: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            created: true;
                         };
                     };
                 };

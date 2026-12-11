@@ -67,3 +67,24 @@ export const currentConsentsResponseSchema = z.object({
   ),
 });
 export type CurrentConsentsResponse = z.infer<typeof currentConsentsResponseSchema>;
+
+export const createdForSchema = z.enum([
+  'SELF',
+  'SON',
+  'DAUGHTER',
+  'BROTHER',
+  'SISTER',
+  'OTHER_FAMILY',
+]);
+export type CreatedFor = z.infer<typeof createdForSchema>;
+
+/** Terms and Privacy must be sent explicitly. There is no default-true (FR-AUTH, privacy-first). */
+export const signupCompleteSchema = z.object({
+  createdFor: createdForSchema,
+  locale: localeSchema,
+  consents: z.array(z.object({ consentVersionId: z.string().uuid() })).max(8),
+});
+export type SignupComplete = z.infer<typeof signupCompleteSchema>;
+
+export const signupCompleteResponseSchema = z.object({ created: z.literal(true) });
+export type SignupCompleteResponse = z.infer<typeof signupCompleteResponseSchema>;
