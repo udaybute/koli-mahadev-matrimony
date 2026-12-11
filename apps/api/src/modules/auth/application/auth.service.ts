@@ -1,9 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { OtpRequest, OtpRequestResponse, OtpVerify, OtpVerifyResponse } from '@kmm/validation';
+import { AppError } from '../../../common/app-error.js';
+import { RateLimitService, type RateLimitRule } from '../../../common/rate-limit.js';
 import { APP_CONFIG, type AppConfig } from '../../../config/env.js';
 import { CryptoService } from '../../system/index.js';
 import { UserRepository } from '../data/user.repository.js';
+import { CAPTCHA_VERIFIER, type CaptchaVerifier } from './captcha/captcha-verifier.js';
 import { OTP_POLICY, OtpService } from './otp.service.js';
+
+/** After this many OTP requests from one IP in an hour, LOGIN needs a CAPTCHA too (SIGNUP always does). */
+const CAPTCHA_AFTER: RateLimitRule = { name: 'otp-captcha', limit: 3, windowSeconds: 3600 };
+/** Per browser (device cookie). Clearing cookies resets it, so the per-IP limit still matters. */
+const DEVICE_LIMIT: RateLimitRule = { name: 'otp-device', limit: 10, windowSeconds: 3600 };
+
+export interface RequestContext {
+  ip: string | undefined;
+  deviceId: string | undefined;
+}
 
 @Injectable()
 export class AuthService {
@@ -11,6 +24,8 @@ export class AuthService {
     private readonly otp: OtpService,
     private readonly users: UserRepository,
     private readonly crypto: CryptoService,
+    private readonly rateLimit: RateLimitService,
+    @Inject(CAPTCHA_VERIFIER) private readonly captcha: CaptchaVerifier,
     @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'OTP_MIN_RESPONSE_MS'>,
   ) {}
 
@@ -19,8 +34,27 @@ export class AuthService {
    * time are the same whether or not the number has an account. A LOGIN request for a number
    * with no account stores an undelivered challenge instead of sending an SMS.
    */
-  requestOtp(body: OtpRequest, ip: string | undefined): Promise<OtpRequestResponse> {
+  requestOtp(body: OtpRequest, ctx: RequestContext): Promise<OtpRequestResponse> {
+    const { ip, deviceId } = ctx;
     return this.atLeast(this.config.OTP_MIN_RESPONSE_MS, async () => {
+      // Abuse checks depend only on the client and the purpose, never on whether the number
+      // has an account, so they cannot be used to tell numbers apart.
+      const deviceHash = deviceId ? this.crypto.blindIndex(deviceId, 'device') : undefined;
+      if (deviceHash) {
+        const hit = await this.rateLimit.hit(DEVICE_LIMIT, deviceHash);
+        if (!hit.allowed) {
+          throw new AppError('RATE_LIMITED', undefined, undefined, {
+            'Retry-After': String(hit.resetSeconds),
+          });
+        }
+      }
+      const seen = await this.rateLimit.hit(CAPTCHA_AFTER, ip ?? 'unknown');
+      if (body.purpose === 'SIGNUP' || !seen.allowed) {
+        if (!(await this.captcha.verify(body.captchaToken, ip))) {
+          throw new AppError('CAPTCHA_FAILED', undefined, { captchaRequired: true });
+        }
+      }
+
       const known = await this.hasAccount(body.mobile);
       await this.otp.issue({
         purpose: body.purpose,
@@ -28,6 +62,7 @@ export class AuthService {
         locale: body.locale,
         deliver: body.purpose === 'SIGNUP' || known,
         ...(ip ? { ipHash: this.crypto.blindIndex(ip, 'ip') } : {}),
+        ...(deviceHash ? { deviceId: deviceHash } : {}),
       });
       return { resendAfterSeconds: OTP_POLICY.cooldownSeconds };
     });

@@ -37,7 +37,8 @@
     "OTP_TOO_MANY_ATTEMPTS": "Too many incorrect attempts. Please request a new code.",
     "OTP_COOLDOWN": "Please wait a little before requesting another code.",
     "OTP_SEND_LIMIT": "Too many codes were requested. Please try again later.",
-    "SMS_UNAVAILABLE": "We could not send the code right now. Please try again shortly."
+    "SMS_UNAVAILABLE": "We could not send the code right now. Please try again shortly.",
+    "CAPTCHA_FAILED": "Please complete the security check and try again."
   },
   "pages": {
     "notFoundTitle": "Page not found",

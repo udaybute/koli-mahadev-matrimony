@@ -174,6 +174,11 @@
                       "SIGNUP",
                       "LOGIN"
                     ]
+                  },
+                  "captchaToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
                   }
                 },
                 "required": [
@@ -400,6 +405,7 @@
                   "OTP_COOLDOWN",
                   "OTP_SEND_LIMIT",
                   "SMS_UNAVAILABLE",
+                  "CAPTCHA_FAILED",
                   "INTERNAL",
                   "SERVICE_UNAVAILABLE",
                   "MAINTENANCE"

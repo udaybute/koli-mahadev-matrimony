@@ -62,7 +62,7 @@ export interface components {
         ErrorEnvelope: {
             error: {
                 /** @enum {string} */
-                code: "BAD_REQUEST" | "CURSOR_INVALID" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "SESSION_EXPIRED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "OTP_INVALID" | "OTP_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OTP_COOLDOWN" | "OTP_SEND_LIMIT" | "SMS_UNAVAILABLE" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "MAINTENANCE";
+                code: "BAD_REQUEST" | "CURSOR_INVALID" | "VALIDATION_FAILED" | "UNAUTHENTICATED" | "SESSION_EXPIRED" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "VERSION_CONFLICT" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "RATE_LIMITED" | "OTP_INVALID" | "OTP_EXPIRED" | "OTP_TOO_MANY_ATTEMPTS" | "OTP_COOLDOWN" | "OTP_SEND_LIMIT" | "SMS_UNAVAILABLE" | "CAPTCHA_FAILED" | "INTERNAL" | "SERVICE_UNAVAILABLE" | "MAINTENANCE";
                 message: string;
                 requestId: string;
                 details?: {
@@ -176,6 +176,7 @@ export interface operations {
                     locale: "en" | "mr" | "hi";
                     /** @enum {string} */
                     purpose: "SIGNUP" | "LOGIN";
+                    captchaToken?: string;
                 };
             };
         };

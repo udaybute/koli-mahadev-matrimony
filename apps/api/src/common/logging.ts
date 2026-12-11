@@ -39,7 +39,8 @@ export function loggerParams(config: Pick<AppConfig, 'LOG_LEVEL' | 'NODE_ENV'>):
       autoLogging: { ignore: (req) => (req.url ?? '').startsWith('/health') },
       messageKey: 'msg',
       customReceivedMessage: undefined,
-      ...(config.NODE_ENV === 'test' ? { level: 'silent' } : {}),
+      // Tests stay quiet unless a test sets LOG_LEVEL explicitly (the log-capture test does).
+      ...(config.NODE_ENV === 'test' && config.LOG_LEVEL === 'info' ? { level: 'silent' } : {}),
     },
     exclude: [],
   };

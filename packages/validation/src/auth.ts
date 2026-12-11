@@ -8,6 +8,8 @@ export const otpRequestSchema = z.object({
   mobile: indianMobileSchema,
   locale: localeSchema,
   purpose: otpPurposeSchema,
+  /** Bot-challenge token. Required for SIGNUP and, after a few requests, for LOGIN. */
+  captchaToken: z.string().min(1).max(4096).optional(),
 });
 export type OtpRequest = z.infer<typeof otpRequestSchema>;
 
