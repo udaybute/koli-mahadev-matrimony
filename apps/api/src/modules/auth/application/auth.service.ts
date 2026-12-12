@@ -6,7 +6,9 @@ import { APP_CONFIG, type AppConfig } from '../../../config/env.js';
 import { CryptoService } from '../../system/index.js';
 import { UserRepository } from '../data/user.repository.js';
 import { CAPTCHA_VERIFIER, type CaptchaVerifier } from './captcha/captcha-verifier.js';
+import type { ClientContext } from '../domain/client-context.js';
 import { OTP_POLICY, OtpService } from './otp.service.js';
+import { SessionService } from './session.service.js';
 import { SignupService } from './signup.service.js';
 
 /** After this many OTP requests from one IP in an hour, LOGIN needs a CAPTCHA too (SIGNUP always does). */
@@ -26,6 +28,7 @@ export class AuthService {
     private readonly users: UserRepository,
     private readonly crypto: CryptoService,
     private readonly signup: SignupService,
+    private readonly sessions: SessionService,
     private readonly rateLimit: RateLimitService,
     @Inject(CAPTCHA_VERIFIER) private readonly captcha: CaptchaVerifier,
     @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'OTP_MIN_RESPONSE_MS'>,
@@ -71,19 +74,32 @@ export class AuthService {
   }
 
   /**
-   * `signupToken` is set only for a verified number with no account; the controller turns it
-   * into the signup cookie and never puts it in the body.
+   * Exactly one of `sessionToken` (a known member: logged in) and `signupToken` (a new number:
+   * signup started) is set. The controller turns it into a cookie and never puts it in the body.
    */
-  async verifyOtp(body: OtpVerify): Promise<{ response: OtpVerifyResponse; signupToken?: string }> {
+  async verifyOtp(
+    body: OtpVerify,
+    client: ClientContext,
+  ): Promise<{ response: OtpVerifyResponse; signupToken?: string; sessionToken?: string }> {
     await this.otp.verify({ purpose: body.purpose, mobile: body.mobile, code: body.code });
     // Only reached by someone who just proved they hold the number.
-    if (await this.hasAccount(body.mobile)) return { response: { outcome: 'LOGIN' } };
+    const user = await this.findAccount(body.mobile);
+    if (user) {
+      return {
+        response: { outcome: 'LOGIN' },
+        sessionToken: await this.sessions.issue(user.id, client),
+      };
+    }
     return { response: { outcome: 'SIGNUP' }, signupToken: await this.signup.start(body.mobile) };
   }
 
-  private async hasAccount(mobile: string): Promise<boolean> {
+  private async findAccount(mobile: string): Promise<{ id: string } | null> {
     const user = await this.users.findByMobileHash(this.otp.mobileHash(mobile));
-    return user !== null && user.status !== 'DELETED';
+    return user && user.status !== 'DELETED' ? { id: user.id } : null;
+  }
+
+  private async hasAccount(mobile: string): Promise<boolean> {
+    return (await this.findAccount(mobile)) !== null;
   }
 
   /** Makes fast and slow paths (and failures) take at least `ms`. */

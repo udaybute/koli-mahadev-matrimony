@@ -3,6 +3,8 @@ import type { SignupComplete, SignupCompleteResponse } from '@kmm/validation';
 import { AppError } from '../../../common/app-error.js';
 import { ConsentService } from '../../privacy/index.js';
 import { AccountRepository } from '../data/account.repository.js';
+import type { ClientContext } from '../domain/client-context.js';
+import { SessionService } from './session.service.js';
 import { SignupService } from './signup.service.js';
 
 const REQUIRED_CONSENTS = ['TERMS', 'PRIVACY'] as const;
@@ -15,13 +17,15 @@ export class AccountService {
     private readonly signup: SignupService,
     private readonly consents: ConsentService,
     private readonly repo: AccountRepository,
+    private readonly sessions: SessionService,
   ) {}
 
   async complete(
     token: string | undefined,
     body: SignupComplete,
     ipHash: string | undefined,
-  ): Promise<SignupCompleteResponse> {
+    client: ClientContext,
+  ): Promise<{ response: SignupCompleteResponse; sessionToken: string }> {
     const session = await this.signup.require(token);
     if (!session.eligibility_answers) throw new AppError('ELIGIBILITY_REQUIRED');
 
@@ -52,6 +56,7 @@ export class AccountService {
     const declarations = current.filter(
       (c) => c.locale === body.locale && (DECLARATIONS as readonly string[]).includes(c.type),
     );
+    const prepared = this.sessions.prepare(client);
     const outcome = await this.repo.create({
       signupSessionId: session.id,
       mobileHash: session.mobile_hash,
@@ -60,9 +65,10 @@ export class AccountService {
       createdFor: body.createdFor,
       consentVersionIds: [...accepted, ...declarations].map((c) => c.id),
       ...(ipHash ? { ipHash } : {}),
+      session: prepared.row,
     });
     if (outcome === 'SESSION_GONE') throw new AppError('SESSION_EXPIRED');
     if (outcome === 'NUMBER_TAKEN') throw new AppError('CONFLICT', 'Could not create the account.');
-    return { created: true };
+    return { response: { created: true }, sessionToken: prepared.token };
   }
 }

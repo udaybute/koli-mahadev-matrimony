@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
+import { insertSessionRow, type NewSessionRow } from './session.repository.js';
 
 export interface NewAccount {
   signupSessionId: string;
@@ -9,6 +10,8 @@ export interface NewAccount {
   createdFor: 'SELF' | 'SON' | 'DAUGHTER' | 'BROTHER' | 'SISTER' | 'OTHER_FAMILY';
   consentVersionIds: string[];
   ipHash?: string;
+  /** The member's first login session, stored in the same transaction as the account. */
+  session: NewSessionRow;
 }
 
 export type CreateOutcome = 'CREATED' | 'SESSION_GONE' | 'NUMBER_TAKEN';
@@ -18,7 +21,7 @@ export class AccountRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * User, draft profile and consent records are created together or not at all.
+   * User, draft profile, consent records and first session are created together or not at all.
    * Deleting the signup session first makes it single-use: of two simultaneous submissions,
    * only one can proceed.
    */
@@ -43,6 +46,7 @@ export class AccountRepository {
         INSERT INTO consent_record (id, user_id, consent_version_id, source, ip_hash)
         SELECT gen_random_uuid(), ${userId}::uuid, v, 'signup', ${a.ipHash ?? null}
         FROM unnest(${a.consentVersionIds}::uuid[]) AS v`;
+      await insertSessionRow(tx, userId, a.session);
       return 'CREATED';
     });
   }

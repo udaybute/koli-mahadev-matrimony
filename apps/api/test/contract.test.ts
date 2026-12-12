@@ -23,6 +23,13 @@ describe('API matches the Zod contract registry', () => {
     it(`${route.method.toUpperCase()} ${route.path} returns a documented status and body`, async () => {
       const path = route.bare ? route.path : `/api/v1${route.path}`;
       const res = await request(app.getHttpServer()).get(path);
+      if (route.errors?.includes('UNAUTHENTICATED')) {
+        // Needs a login session. Anonymous callers get the documented error; the success shape
+        // is checked with a real session in session.test.ts.
+        expect(res.status).toBe(401);
+        expect(route.errors).toContain(res.body.error.code);
+        return;
+      }
       const schema = route.responses[res.status];
       expect(
         schema,

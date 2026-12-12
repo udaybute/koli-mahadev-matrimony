@@ -88,3 +88,22 @@ export type SignupComplete = z.infer<typeof signupCompleteSchema>;
 
 export const signupCompleteResponseSchema = z.object({ created: z.literal(true) });
 export type SignupCompleteResponse = z.infer<typeof signupCompleteResponseSchema>;
+
+export const accountStatusSchema = z.enum([
+  'ACTIVE',
+  'PAUSED',
+  'SUSPENDED',
+  'DELETION_PENDING',
+  'DELETED',
+]);
+export type AccountStatus = z.infer<typeof accountStatusSchema>;
+
+/** Who the current session belongs to. Later steps add the CSRF token and the profile stage. */
+export const meSessionResponseSchema = z.object({
+  account: z.object({
+    id: z.string().uuid(),
+    status: accountStatusSchema,
+    locale: localeSchema,
+  }),
+});
+export type MeSessionResponse = z.infer<typeof meSessionResponseSchema>;

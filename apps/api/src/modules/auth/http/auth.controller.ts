@@ -14,7 +14,12 @@ import { RateLimit } from '../../../common/rate-limit.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import { APP_CONFIG, type AppConfig } from '../../../config/env.js';
 import { AuthService } from '../application/auth.service.js';
-import { SIGNUP_COOKIE, signupCookieOptions } from './cookies.js';
+import {
+  SIGNUP_COOKIE,
+  sessionCookieName,
+  sessionCookieOptions,
+  signupCookieOptions,
+} from './cookies.js';
 
 const DEVICE_COOKIE = 'kmm_did';
 const DEVICE_ID_FORMAT = /^[A-Za-z0-9_-]{32,64}$/;
@@ -58,9 +63,20 @@ export class AuthController {
   @RateLimit({ name: 'otp-verify', limit: 60, windowSeconds: 3600 })
   async verify(
     @Body(new ZodValidationPipe(otpVerifySchema)) body: OtpVerify,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<OtpVerifyResponse> {
-    const { response, signupToken } = await this.auth.verifyOtp(body);
+    const { response, signupToken, sessionToken } = await this.auth.verifyOtp(body, {
+      ip: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
+    if (sessionToken) {
+      res.cookie(
+        sessionCookieName(this.config.NODE_ENV),
+        sessionToken,
+        sessionCookieOptions(this.config.NODE_ENV),
+      );
+    }
     if (signupToken) {
       res.cookie(SIGNUP_COOKIE, signupToken, {
         ...signupCookieOptions(this.config.NODE_ENV),

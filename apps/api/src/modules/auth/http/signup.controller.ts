@@ -16,7 +16,12 @@ import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import { AccountService } from '../application/account.service.js';
 import { CryptoService, IdempotencyService } from '../../system/index.js';
 import { SignupService } from '../application/signup.service.js';
-import { SIGNUP_COOKIE, signupCookieOptions } from './cookies.js';
+import {
+  SIGNUP_COOKIE,
+  sessionCookieName,
+  sessionCookieOptions,
+  signupCookieOptions,
+} from './cookies.js';
 
 @Controller('auth/signup')
 export class SignupController {
@@ -64,6 +69,9 @@ export class SignupController {
     // Set when the signup session turned out to be gone or used up (not for ordinary
     // validation errors, where the member can fix the form and try again).
     let sessionSpent = false;
+    // Only a request that really created the account gets a login cookie. A replay never does:
+    // the token is a secret and is deliberately not stored with the replayable response.
+    let sessionToken: string | undefined;
     try {
       const result = await this.idempotency.execute(
         this.signup.scopeFor(token),
@@ -71,7 +79,12 @@ export class SignupController {
         body,
         async () => {
           try {
-            return { status: 201, body: await this.account.complete(token, body, ipHash) };
+            const done = await this.account.complete(token, body, ipHash, {
+              ip: req.ip,
+              userAgent: req.headers['user-agent'],
+            });
+            sessionToken = done.sessionToken;
+            return { status: 201, body: done.response };
           } catch (e) {
             if (e instanceof AppError && (e.code === 'CONFLICT' || e.code === 'SESSION_EXPIRED')) {
               sessionSpent = true;
@@ -84,6 +97,13 @@ export class SignupController {
       if (result.replayed) res.setHeader('Idempotent-Replayed', 'true');
       // The signup session is spent: its cookie has done its job.
       res.clearCookie(SIGNUP_COOKIE, signupCookieOptions(this.config.NODE_ENV));
+      if (sessionToken) {
+        res.cookie(
+          sessionCookieName(this.config.NODE_ENV),
+          sessionToken,
+          sessionCookieOptions(this.config.NODE_ENV),
+        );
+      }
       return result.body as SignupCompleteResponse;
     } catch (e) {
       if (sessionSpent) res.clearCookie(SIGNUP_COOKIE, signupCookieOptions(this.config.NODE_ENV));

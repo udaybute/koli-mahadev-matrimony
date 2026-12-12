@@ -6,6 +6,7 @@ import { CAPTCHA_VERIFIER } from './application/captcha/captcha-verifier.js';
 import { NoopCaptchaVerifier } from './application/captcha/noop-captcha.verifier.js';
 import { AccountService } from './application/account.service.js';
 import { SignupService } from './application/signup.service.js';
+import { SessionService } from './application/session.service.js';
 import { AuthService } from './application/auth.service.js';
 import { OtpService } from './application/otp.service.js';
 import { ConsoleSmsProvider } from './application/sms/console-sms.provider.js';
@@ -13,13 +14,16 @@ import { SMS_PROVIDER } from './application/sms/sms-provider.js';
 import { OtpRepository } from './data/otp.repository.js';
 import { AccountRepository } from './data/account.repository.js';
 import { SignupSessionRepository } from './data/signup-session.repository.js';
+import { SessionRepository } from './data/session.repository.js';
 import { UserRepository } from './data/user.repository.js';
 import { SignupController } from './http/signup.controller.js';
+import { MeController } from './http/me.controller.js';
+import { SessionGuard } from './http/session.guard.js';
 import { AuthController } from './http/auth.controller.js';
 
 @Module({
   imports: [SystemModule, PrivacyModule],
-  controllers: [AuthController, SignupController],
+  controllers: [AuthController, SignupController, MeController],
   providers: [
     OtpRepository,
     UserRepository,
@@ -27,6 +31,9 @@ import { AuthController } from './http/auth.controller.js';
     SignupService,
     AccountRepository,
     AccountService,
+    SessionRepository,
+    SessionService,
+    SessionGuard,
     OtpService,
     AuthService,
     {
@@ -40,6 +47,6 @@ import { AuthController } from './http/auth.controller.js';
       useFactory: (c: AppConfig) => new NoopCaptchaVerifier(c.NODE_ENV),
     },
   ],
-  exports: [OtpService, SMS_PROVIDER, CAPTCHA_VERIFIER],
+  exports: [OtpService, SessionService, SessionGuard, SMS_PROVIDER, CAPTCHA_VERIFIER],
 })
 export class AuthModule {}

@@ -1,6 +1,7 @@
 import type { ZodType } from 'zod';
 import {
   currentConsentsResponseSchema,
+  meSessionResponseSchema,
   otpRequestResponseSchema,
   otpRequestSchema,
   otpVerifyResponseSchema,
@@ -120,5 +121,14 @@ export const routes: RouteDefinition[] = [
       'CONSENT_REQUIRED',
       'CONFLICT',
     ],
+  },
+  {
+    method: 'get',
+    path: '/me/session',
+    operationId: 'getMySession',
+    summary: 'The account behind the current login session',
+    tag: 'auth',
+    responses: { 200: meSessionResponseSchema },
+    errors: ['UNAUTHENTICATED', 'SESSION_EXPIRED'],
   },
 ];
