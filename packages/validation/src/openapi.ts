@@ -32,10 +32,30 @@ function operation(route: RouteDefinition): Json {
   for (const status of ['422', '429', '500']) {
     responses[status] ??= { description: 'Error', content: content(ERROR_REF) };
   }
+  const parameters: Json[] = [
+    ...[...route.path.matchAll(/\{(\w+)\}/g)].map((m) => ({
+      name: m[1],
+      in: 'path',
+      required: true,
+      schema: { type: 'string' },
+    })),
+    ...(route.csrf
+      ? [
+          {
+            name: 'X-CSRF-Token',
+            in: 'header',
+            required: true,
+            description: 'The csrfToken from GET /me/session.',
+            schema: { type: 'string' },
+          },
+        ]
+      : []),
+  ];
   return {
     operationId: route.operationId,
     summary: route.summary,
     tags: [route.tag],
+    ...(parameters.length ? { parameters } : {}),
     ...(route.body
       ? { requestBody: { required: true, content: content(jsonSchema(route.body)) } }
       : {}),

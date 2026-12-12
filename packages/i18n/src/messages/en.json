@@ -18,6 +18,7 @@
     "VALIDATION_FAILED": "Please check the highlighted fields.",
     "UNAUTHENTICATED": "Please log in to continue.",
     "FORBIDDEN": "You do not have access to this.",
+    "CSRF_FAILED": "This request could not be verified. Please reload the page and try again.",
     "NOT_FOUND": "We could not find what you were looking for.",
     "CONFLICT": "This action conflicts with the current state. Please refresh and try again.",
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different details.",

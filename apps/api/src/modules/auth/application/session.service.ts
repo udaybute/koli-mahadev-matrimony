@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import type { SessionSummary } from '@kmm/validation';
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../../common/app-error.js';
 import { CryptoService } from '../../system/index.js';
@@ -54,6 +55,43 @@ export class SessionService {
     if (!live) throw new AppError('SESSION_EXPIRED');
     await this.repo.touch(live.id);
     return { sessionId: live.id, userId: live.user_id, status: live.status, locale: live.locale };
+  }
+
+  /**
+   * Derived, not stored: a keyed hash of the session id. It changes with every login, cannot be
+   * guessed without the server key, and is useless on any other session.
+   */
+  csrfTokenFor(sessionId: string): string {
+    return this.crypto.blindIndex(sessionId, 'csrf');
+  }
+
+  async list(member: AuthenticatedMember): Promise<SessionSummary[]> {
+    const rows = await this.repo.listLive(member.userId);
+    return rows.map((r) => ({
+      id: r.id,
+      deviceLabel: r.device_label,
+      ipPrefix: r.ip_prefix,
+      approxLocation: r.approx_location,
+      createdAt: r.created_at.toISOString(),
+      lastSeenAt: r.last_seen_at.toISOString(),
+      current: r.id === member.sessionId,
+    }));
+  }
+
+  /** NOT_FOUND for an unknown, already ended or someone else's session (no way to tell apart). */
+  async revokeOwn(member: AuthenticatedMember, id: string): Promise<{ loggedOut: boolean }> {
+    if (!(await this.repo.revokeOwned(member.userId, id, 'USER_REVOKED'))) {
+      throw new AppError('NOT_FOUND');
+    }
+    return { loggedOut: id === member.sessionId };
+  }
+
+  revokeOthers(member: AuthenticatedMember): Promise<number> {
+    return this.repo.revokeOthers(member.userId, member.sessionId, 'USER_REVOKED_OTHERS');
+  }
+
+  logout(member: AuthenticatedMember): Promise<void> {
+    return this.repo.revoke(member.sessionId, 'LOGOUT');
   }
 
   revoke(sessionId: string, reason: string): Promise<void> {

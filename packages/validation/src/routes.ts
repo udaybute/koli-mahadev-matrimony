@@ -1,7 +1,11 @@
 import type { ZodType } from 'zod';
 import {
   currentConsentsResponseSchema,
+  logoutResponseSchema,
   meSessionResponseSchema,
+  revokeOtherSessionsResponseSchema,
+  revokeSessionResponseSchema,
+  sessionListResponseSchema,
   otpRequestResponseSchema,
   otpRequestSchema,
   otpVerifyResponseSchema,
@@ -26,6 +30,8 @@ export interface RouteDefinition {
   body?: ZodType;
   /** HTTP status -> Zod schema of the payload. Wrapped in `{ data }` unless the route is bare. */
   responses: Record<number, ZodType>;
+  /** Needs the X-CSRF-Token header (every cookie-authenticated unsafe method). */
+  csrf?: boolean;
   /** Error codes this route can return, for documentation. */
   errors?: ErrorCode[];
 }
@@ -130,5 +136,51 @@ export const routes: RouteDefinition[] = [
     tag: 'auth',
     responses: { 200: meSessionResponseSchema },
     errors: ['UNAUTHENTICATED', 'SESSION_EXPIRED'],
+  },
+  {
+    method: 'post',
+    path: '/auth/logout',
+    operationId: 'logout',
+    summary: 'Log out: ends the current session on the server and clears its cookie',
+    tag: 'auth',
+    csrf: true,
+    responses: { 200: logoutResponseSchema },
+    errors: ['UNAUTHENTICATED', 'SESSION_EXPIRED', 'CSRF_FAILED', 'RATE_LIMITED'],
+  },
+  {
+    method: 'get',
+    path: '/me/sessions',
+    operationId: 'listMySessions',
+    summary: 'Where the member is logged in (live sessions only)',
+    tag: 'auth',
+    responses: { 200: sessionListResponseSchema },
+    errors: ['UNAUTHENTICATED', 'SESSION_EXPIRED'],
+  },
+  {
+    method: 'delete',
+    path: '/me/sessions/{id}',
+    operationId: 'revokeMySession',
+    summary: "Log out one of the member's own sessions (404 for anyone else's)",
+    tag: 'auth',
+    csrf: true,
+    responses: { 200: revokeSessionResponseSchema },
+    errors: [
+      'UNAUTHENTICATED',
+      'SESSION_EXPIRED',
+      'CSRF_FAILED',
+      'VALIDATION_FAILED',
+      'NOT_FOUND',
+      'RATE_LIMITED',
+    ],
+  },
+  {
+    method: 'post',
+    path: '/me/sessions/revoke-others',
+    operationId: 'revokeOtherSessions',
+    summary: 'Log out every session except the current one',
+    tag: 'auth',
+    csrf: true,
+    responses: { 200: revokeOtherSessionsResponseSchema },
+    errors: ['UNAUTHENTICATED', 'SESSION_EXPIRED', 'CSRF_FAILED', 'RATE_LIMITED'],
   },
 ];

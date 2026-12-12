@@ -17,13 +17,14 @@ import { SignupSessionRepository } from './data/signup-session.repository.js';
 import { SessionRepository } from './data/session.repository.js';
 import { UserRepository } from './data/user.repository.js';
 import { SignupController } from './http/signup.controller.js';
+import { SessionsController } from './http/sessions.controller.js';
 import { MeController } from './http/me.controller.js';
 import { SessionGuard } from './http/session.guard.js';
 import { AuthController } from './http/auth.controller.js';
 
 @Module({
   imports: [SystemModule, PrivacyModule],
-  controllers: [AuthController, SignupController, MeController],
+  controllers: [AuthController, SignupController, MeController, SessionsController],
   providers: [
     OtpRepository,
     UserRepository,

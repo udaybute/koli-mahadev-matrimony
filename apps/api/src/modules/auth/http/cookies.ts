@@ -26,3 +26,8 @@ export function sessionCookieOptions(nodeEnv: string): CookieOptions {
     maxAge: SESSION_POLICY.absoluteDays * 24 * 3600 * 1000,
   };
 }
+
+/** Clearing must repeat the attributes the cookie was set with (minus the lifetime). */
+export function sessionClearOptions(nodeEnv: string): CookieOptions {
+  return signupCookieOptions(nodeEnv);
+}
