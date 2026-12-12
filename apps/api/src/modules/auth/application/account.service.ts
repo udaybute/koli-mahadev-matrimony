@@ -4,6 +4,7 @@ import { AppError } from '../../../common/app-error.js';
 import { ConsentService } from '../../privacy/index.js';
 import { AccountRepository } from '../data/account.repository.js';
 import type { ClientContext } from '../domain/client-context.js';
+import { AuthAuditService } from './auth-audit.service.js';
 import { SessionService } from './session.service.js';
 import { SignupService } from './signup.service.js';
 
@@ -18,6 +19,7 @@ export class AccountService {
     private readonly consents: ConsentService,
     private readonly repo: AccountRepository,
     private readonly sessions: SessionService,
+    private readonly audit: AuthAuditService,
   ) {}
 
   async complete(
@@ -66,6 +68,12 @@ export class AccountService {
       consentVersionIds: [...accepted, ...declarations].map((c) => c.id),
       ...(ipHash ? { ipHash } : {}),
       session: prepared.row,
+      inTransaction: (tx, userId) =>
+        this.audit.signupCompleted(
+          tx,
+          { userId, createdFor: body.createdFor, locale: body.locale },
+          client,
+        ),
     });
     if (outcome === 'SESSION_GONE') throw new AppError('SESSION_EXPIRED');
     if (outcome === 'NUMBER_TAKEN') throw new AppError('CONFLICT', 'Could not create the account.');

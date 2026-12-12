@@ -1,17 +1,14 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { SessionSummary } from '@kmm/validation';
 import { Injectable } from '@nestjs/common';
 import { AppError } from '../../../common/app-error.js';
 import { CryptoService } from '../../system/index.js';
 import { SessionRepository, type NewSessionRow } from '../data/session.repository.js';
+import { AuthAuditService } from './auth-audit.service.js';
+import type { AuthenticatedMember } from '../domain/authenticated-member.js';
 import { describeDevice, ipPrefix, type ClientContext } from '../domain/client-context.js';
 
-export interface AuthenticatedMember {
-  sessionId: string;
-  userId: string;
-  status: 'ACTIVE' | 'PAUSED' | 'SUSPENDED' | 'DELETION_PENDING' | 'DELETED';
-  locale: 'en' | 'mr' | 'hi';
-}
+export type { AuthenticatedMember };
 
 /** A session that exists only in memory until it is stored (alone or inside another transaction). */
 export interface PreparedSession {
@@ -25,6 +22,7 @@ export class SessionService {
   constructor(
     private readonly repo: SessionRepository,
     private readonly crypto: CryptoService,
+    private readonly audit: AuthAuditService,
   ) {}
 
   /** A fresh random token for every login and signup: no session can be fixated or reused. */
@@ -34,6 +32,7 @@ export class SessionService {
     return {
       token,
       row: {
+        id: randomUUID(),
         tokenHash: this.hashToken(token),
         deviceLabel: describeDevice(ctx.userAgent),
         ...(prefix ? { ipPrefix: prefix } : {}),
@@ -41,10 +40,11 @@ export class SessionService {
     };
   }
 
-  /** Stores a new session for a member and returns the cookie token. */
+  /** Stores a new session for a member (a login) and returns the cookie token. */
   async issue(userId: string, ctx: ClientContext): Promise<string> {
     const prepared = this.prepare(ctx);
     await this.repo.insert(userId, prepared.row);
+    await this.audit.loginSucceeded(userId, prepared.row.id, ctx);
     return prepared.token;
   }
 
@@ -79,19 +79,31 @@ export class SessionService {
   }
 
   /** NOT_FOUND for an unknown, already ended or someone else's session (no way to tell apart). */
-  async revokeOwn(member: AuthenticatedMember, id: string): Promise<{ loggedOut: boolean }> {
+  async revokeOwn(
+    member: AuthenticatedMember,
+    id: string,
+    ctx: ClientContext,
+  ): Promise<{ loggedOut: boolean }> {
     if (!(await this.repo.revokeOwned(member.userId, id, 'USER_REVOKED'))) {
       throw new AppError('NOT_FOUND');
     }
+    await this.audit.sessionRevoked(member, id, ctx);
     return { loggedOut: id === member.sessionId };
   }
 
-  revokeOthers(member: AuthenticatedMember): Promise<number> {
-    return this.repo.revokeOthers(member.userId, member.sessionId, 'USER_REVOKED_OTHERS');
+  async revokeOthers(member: AuthenticatedMember, ctx: ClientContext): Promise<number> {
+    const count = await this.repo.revokeOthers(
+      member.userId,
+      member.sessionId,
+      'USER_REVOKED_OTHERS',
+    );
+    if (count > 0) await this.audit.otherSessionsRevoked(member, count, ctx);
+    return count;
   }
 
-  logout(member: AuthenticatedMember): Promise<void> {
-    return this.repo.revoke(member.sessionId, 'LOGOUT');
+  async logout(member: AuthenticatedMember, ctx: ClientContext): Promise<void> {
+    await this.repo.revoke(member.sessionId, 'LOGOUT');
+    await this.audit.logout(member, ctx);
   }
 
   revoke(sessionId: string, reason: string): Promise<void> {

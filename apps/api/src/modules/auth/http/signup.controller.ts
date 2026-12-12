@@ -22,6 +22,7 @@ import {
   sessionCookieOptions,
   signupCookieOptions,
 } from './cookies.js';
+import { contextOf } from './request-context.js';
 
 @Controller('auth/signup')
 export class SignupController {
@@ -79,10 +80,7 @@ export class SignupController {
         body,
         async () => {
           try {
-            const done = await this.account.complete(token, body, ipHash, {
-              ip: req.ip,
-              userAgent: req.headers['user-agent'],
-            });
+            const done = await this.account.complete(token, body, ipHash, contextOf(req));
             sessionToken = done.sessionToken;
             return { status: 201, body: done.response };
           } catch (e) {

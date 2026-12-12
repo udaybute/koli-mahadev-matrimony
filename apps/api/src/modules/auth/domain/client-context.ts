@@ -1,6 +1,8 @@
 export interface ClientContext {
   ip: string | undefined;
   userAgent: string | undefined;
+  /** The X-Request-Id of this request, so an audit row can be tied to its log lines. */
+  requestId?: string | undefined;
 }
 
 /** "Chrome on Windows" for the member's own session list. Not used for any security decision. */

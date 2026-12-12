@@ -6,6 +6,7 @@ import { CAPTCHA_VERIFIER } from './application/captcha/captcha-verifier.js';
 import { NoopCaptchaVerifier } from './application/captcha/noop-captcha.verifier.js';
 import { AccountService } from './application/account.service.js';
 import { SignupService } from './application/signup.service.js';
+import { AuthAuditService } from './application/auth-audit.service.js';
 import { SessionService } from './application/session.service.js';
 import { AuthService } from './application/auth.service.js';
 import { OtpService } from './application/otp.service.js';
@@ -32,6 +33,7 @@ import { AuthController } from './http/auth.controller.js';
     SignupService,
     AccountRepository,
     AccountService,
+    AuthAuditService,
     SessionRepository,
     SessionService,
     SessionGuard,

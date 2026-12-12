@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
+import type { TxClient } from '../../system/index.js';
 import { insertSessionRow, type NewSessionRow } from './session.repository.js';
 
 export interface NewAccount {
@@ -12,6 +13,8 @@ export interface NewAccount {
   ipHash?: string;
   /** The member's first login session, stored in the same transaction as the account. */
   session: NewSessionRow;
+  /** Runs inside the same transaction right after the user row is created (the audit row). */
+  inTransaction?: (tx: TxClient, userId: string) => Promise<void>;
 }
 
 export type CreateOutcome = 'CREATED' | 'SESSION_GONE' | 'NUMBER_TAKEN';
@@ -38,6 +41,8 @@ export class AccountRepository {
         RETURNING id`;
       const userId = users[0]?.id;
       if (!userId) return 'NUMBER_TAKEN'; // the transaction still commits the session delete
+      // Right after the account exists, so any later failure must roll this back as well.
+      await a.inTransaction?.(tx, userId);
 
       await tx.$executeRaw`
         INSERT INTO profile (id, user_id, created_for, updated_at)

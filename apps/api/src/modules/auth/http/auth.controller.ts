@@ -13,6 +13,7 @@ import { readCookie } from '../../../common/cookies.js';
 import { RateLimit } from '../../../common/rate-limit.js';
 import { ZodValidationPipe } from '../../../common/zod-validation.pipe.js';
 import { APP_CONFIG, type AppConfig } from '../../../config/env.js';
+import { contextOf } from './request-context.js';
 import { AuthService } from '../application/auth.service.js';
 import {
   SIGNUP_COOKIE,
@@ -66,10 +67,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<OtpVerifyResponse> {
-    const { response, signupToken, sessionToken } = await this.auth.verifyOtp(body, {
-      ip: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+    const { response, signupToken, sessionToken } = await this.auth.verifyOtp(body, contextOf(req));
     if (sessionToken) {
       res.cookie(
         sessionCookieName(this.config.NODE_ENV),

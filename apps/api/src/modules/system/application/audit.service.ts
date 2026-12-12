@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SystemRepository, type AuditRow } from '../data/system.repository.js';
+import type { TxClient } from '../data/tx.js';
 
 const SENSITIVE =
   /otp|password|token|secret|mobile|phone|email|dob|dateofbirth|address|income|body/i;
@@ -20,11 +21,15 @@ export function redactForAudit(value: unknown, depth = 0): unknown {
 export class AuditService {
   constructor(private readonly repo: SystemRepository) {}
 
-  async record(entry: AuditRow): Promise<void> {
-    await this.repo.insertAudit({
-      ...entry,
-      before: entry.before === undefined ? undefined : redactForAudit(entry.before),
-      after: entry.after === undefined ? undefined : redactForAudit(entry.after),
-    });
+  /** With `tx`, the audit row commits or rolls back together with the change it describes. */
+  async record(entry: AuditRow, tx?: TxClient): Promise<void> {
+    await this.repo.insertAudit(
+      {
+        ...entry,
+        before: entry.before === undefined ? undefined : redactForAudit(entry.before),
+        after: entry.after === undefined ? undefined : redactForAudit(entry.after),
+      },
+      tx,
+    );
   }
 }

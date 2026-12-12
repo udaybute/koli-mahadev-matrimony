@@ -164,8 +164,8 @@ export class SystemRepository {
   }
 
   // ---- audit (INSERT only; the application role has no SELECT on audit_log)
-  async insertAudit(a: AuditRow): Promise<void> {
-    await this.prisma.$executeRaw`
+  async insertAudit(a: AuditRow, db: Pick<TxClient, '$executeRaw'> = this.prisma): Promise<void> {
+    await db.$executeRaw`
       INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id, outcome, reason, before, after, ip_prefix, request_id)
       VALUES (${a.actorType}, ${a.actorId ?? null}, ${a.action}, ${a.entityType ?? null}, ${a.entityId ?? null},
               ${a.outcome}, ${a.reason ?? null}, ${a.before === undefined ? null : JSON.stringify(a.before)}::jsonb,

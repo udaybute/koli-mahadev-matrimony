@@ -7,6 +7,7 @@ import { CryptoService } from '../../system/index.js';
 import { UserRepository } from '../data/user.repository.js';
 import { CAPTCHA_VERIFIER, type CaptchaVerifier } from './captcha/captcha-verifier.js';
 import type { ClientContext } from '../domain/client-context.js';
+import { AuthAuditService } from './auth-audit.service.js';
 import { OTP_POLICY, OtpService } from './otp.service.js';
 import { SessionService } from './session.service.js';
 import { SignupService } from './signup.service.js';
@@ -29,6 +30,7 @@ export class AuthService {
     private readonly crypto: CryptoService,
     private readonly signup: SignupService,
     private readonly sessions: SessionService,
+    private readonly audit: AuthAuditService,
     private readonly rateLimit: RateLimitService,
     @Inject(CAPTCHA_VERIFIER) private readonly captcha: CaptchaVerifier,
     @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'OTP_MIN_RESPONSE_MS'>,
@@ -81,7 +83,17 @@ export class AuthService {
     body: OtpVerify,
     client: ClientContext,
   ): Promise<{ response: OtpVerifyResponse; signupToken?: string; sessionToken?: string }> {
-    await this.otp.verify({ purpose: body.purpose, mobile: body.mobile, code: body.code });
+    try {
+      await this.otp.verify({ purpose: body.purpose, mobile: body.mobile, code: body.code });
+    } catch (e) {
+      if (e instanceof AppError && e.code.startsWith('OTP_')) {
+        // Same work for a known and an unknown number (lookup + one audit row), so a failed
+        // attempt does not take measurably longer for one of them.
+        const user = await this.findAccount(body.mobile);
+        await this.audit.otpFailed(body.purpose, e.code, user?.id ?? null, client);
+      }
+      throw e;
+    }
     // Only reached by someone who just proved they hold the number.
     const user = await this.findAccount(body.mobile);
     if (user) {
