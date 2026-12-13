@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Button, Icon } from '@kmm/ui';
+import { buttonVariants, cn, Icon } from '@kmm/ui';
+import { Link } from '@/i18n/navigation';
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -13,11 +14,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </h1>
       <p className="mt-gutter-md max-w-2xl text-body-lg text-on-surface-variant">{t('subtitle')}</p>
       <div className="mt-gutter-lg">
-        {/* Registration arrives in M2; the button is intentionally inert until then. */}
-        <Button size="lg" disabled>
+        <Link href="/register" className={cn(buttonVariants({ size: 'lg' }))}>
           {t('cta')}
           <Icon name="arrow_forward" />
-        </Button>
+        </Link>
       </div>
     </section>
   );

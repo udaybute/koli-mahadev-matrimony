@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskMobile, normalizeIndianMobile } from './mobile.js';
+import { maskMobile, normalizeIndianMobile, toNationalDigits } from './mobile.js';
 
 describe('normalizeIndianMobile', () => {
   it.each([
@@ -40,5 +40,39 @@ describe('normalizeIndianMobile output satisfies the API schema', () => {
     for (const input of ['9876543210', '+91 98765 43210', '९८७६५४३२१०']) {
       expect(indianMobileSchema.safeParse(normalizeIndianMobile(input)).success).toBe(true);
     }
+  });
+});
+
+describe('toNationalDigits (live input cleaning)', () => {
+  it.each([
+    ['', ''],
+    ['9', '9'],
+    ['98765 43210', '9876543210'],
+    ['98765-43210', '9876543210'],
+    ['९८७६५४३२१०', '9876543210'], // Devanagari digits
+    ['+91 98765 43210', '9876543210'], // pasted with country code
+    ['+91-9876543210', '9876543210'],
+    ['919876543210', '9876543210'],
+    ['09876543210', '9876543210'], // trunk zero
+    ['abc9876xyz543210', '9876543210'],
+    ['98765432109999', '9876543210'], // never more than 10
+    ['9'.repeat(100), '9999999999'],
+  ])('%j -> %j', (input, expected) => {
+    expect(toNationalDigits(input)).toBe(expected);
+  });
+
+  it('keeps a real number that merely starts with 91 or 0-looking digits while typing', () => {
+    expect(toNationalDigits('9187654321')).toBe('9187654321'); // a valid number starting 91
+    expect(toNationalDigits('0987654321')).toBe('0987654321'); // still typing: not stripped yet
+  });
+
+  it('produces input that normalizeIndianMobile accepts for every good paste', () => {
+    for (const paste of ['+91 98765 43210', '09876543210', '919876543210', '९८७६५४३२१०']) {
+      expect(normalizeIndianMobile(toNationalDigits(paste))).toBe('+919876543210');
+    }
+  });
+
+  it('a foreign number does not become a valid Indian one', () => {
+    expect(normalizeIndianMobile(toNationalDigits('+14155552671'))).toBeNull();
   });
 });

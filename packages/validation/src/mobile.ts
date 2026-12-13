@@ -30,6 +30,21 @@ export function normalizeIndianMobile(input: string): string | null {
   return /^[6-9]\d{9}$/.test(national) ? `+91${national}` : null;
 }
 
+/**
+ * Cleans what a person types or pastes into the 10-digit box, as they type: Devanagari digits
+ * become ASCII, anything that is not a digit is dropped, and a pasted country code (+91, 91) or
+ * trunk zero (0) is removed. Never longer than 10 digits. Validity is checked on submit.
+ */
+export function toNationalDigits(raw: string): string {
+  const s = toAsciiDigits(raw.slice(0, 40));
+  const plus = s.trimStart().startsWith('+');
+  let digits = s.replace(/\D/g, '');
+  if (plus && digits.startsWith('91')) digits = digits.slice(2);
+  else if (digits.length >= 12 && digits.startsWith('91')) digits = digits.slice(2);
+  else if (digits.length >= 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return digits.slice(0, 10);
+}
+
 /** For screens and audit text only: +91 ••••••3210. Never log the full number. */
 export function maskMobile(e164: string): string {
   return `+91 ••••••${e164.slice(-4)}`;

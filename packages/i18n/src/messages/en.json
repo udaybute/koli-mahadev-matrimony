@@ -14,6 +14,36 @@
     "subtitle": "A trusted, privacy-first matrimony service for adult members and their families.",
     "cta": "Create your profile"
   },
+  "auth": {
+    "back": "Back",
+    "legalNotice": "By continuing, you agree to our <terms>Terms & Conditions</terms> and <privacy>Privacy Policy</privacy>.",
+    "register": {
+      "title": "Let's Get Started",
+      "subtitle": "Enter your mobile number to create your account. We will send you a verification code.",
+      "submit": "Send Verification Code",
+      "privacyNote": "We'll use your number for secure login and important account updates. It will not be displayed publicly on your profile.",
+      "haveAccount": "Already registered?",
+      "loginLink": "Login"
+    },
+    "login": {
+      "title": "Welcome Back!",
+      "subtitle": "Continue your journey and discover meaningful connections.",
+      "submit": "Send Login OTP",
+      "hint": "Login securely using the mobile number linked to your account.",
+      "newHere": "New to Koli Mahadev Matrimony?",
+      "registerLink": "Create an Account"
+    },
+    "mobile": {
+      "label": "Mobile Number",
+      "placeholder": "Enter your mobile number",
+      "sending": "Sending…",
+      "retryIn": "Try again in {seconds} s",
+      "required": "Please enter your mobile number.",
+      "invalid": "Please enter a valid 10-digit mobile number.",
+      "network": "There is a problem with your internet connection. Please check it and try again.",
+      "unexpected": "Something went wrong. Please try again."
+    }
+  },
   "errors": {
     "VALIDATION_FAILED": "Please check the highlighted fields.",
     "UNAUTHENTICATED": "Please log in to continue.",
