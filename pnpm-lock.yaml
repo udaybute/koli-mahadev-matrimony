@@ -135,6 +135,9 @@ importers:
       '@fontsource-variable/playfair-display':
         specifier: 5.3.1
         version: 5.3.1
+      '@kmm/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@kmm/constants':
         specifier: workspace:*
         version: link:../../packages/constants
@@ -144,6 +147,9 @@ importers:
       '@kmm/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@kmm/validation':
+        specifier: workspace:*
+        version: link:../../packages/validation
       next:
         specifier: 16.5.1
         version: 16.5.1(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

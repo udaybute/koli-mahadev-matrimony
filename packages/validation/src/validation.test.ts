@@ -26,3 +26,31 @@ describe('validation schemas', () => {
     ).toBe(false);
   });
 });
+
+describe('openapi csrf documentation', () => {
+  it('documents CSRF as a security scheme on unsafe session routes, not as a parameter callers pass', async () => {
+    const { buildOpenApiDocument } = await import('./index.js');
+    const doc = buildOpenApiDocument() as {
+      components: { securitySchemes: Record<string, { name: string; in: string }> };
+      paths: Record<
+        string,
+        Record<string, { security?: unknown; parameters?: { name: string }[] }>
+      >;
+    };
+    expect(doc.components.securitySchemes.csrfToken).toMatchObject({
+      in: 'header',
+      name: 'X-CSRF-Token',
+    });
+    for (const [path, method] of [
+      ['/api/v1/auth/logout', 'post'],
+      ['/api/v1/me/sessions/revoke-others', 'post'],
+      ['/api/v1/me/sessions/{id}', 'delete'],
+    ] as const) {
+      const op = doc.paths[path]?.[method];
+      expect(op?.security, path).toEqual([{ csrfToken: [] }]);
+      expect(op?.parameters?.some((p) => p.name === 'X-CSRF-Token') ?? false, path).toBe(false);
+    }
+    // Reads need no token.
+    expect(doc.paths['/api/v1/me/sessions']?.get?.security).toBeUndefined();
+  });
+});

@@ -39,23 +39,14 @@ function operation(route: RouteDefinition): Json {
       required: true,
       schema: { type: 'string' },
     })),
-    ...(route.csrf
-      ? [
-          {
-            name: 'X-CSRF-Token',
-            in: 'header',
-            required: true,
-            description: 'The csrfToken from GET /me/session.',
-            schema: { type: 'string' },
-          },
-        ]
-      : []),
   ];
   return {
     operationId: route.operationId,
     summary: route.summary,
     tags: [route.tag],
     ...(parameters.length ? { parameters } : {}),
+    // CSRF is a security requirement, not a parameter callers pass: the client adds the header.
+    ...(route.csrf ? { security: [{ csrfToken: [] }] } : {}),
     ...(route.body
       ? { requestBody: { required: true, content: content(jsonSchema(route.body)) } }
       : {}),
@@ -75,6 +66,17 @@ export function buildOpenApiDocument(): Json {
     openapi: '3.1.0',
     info: { title: 'Koli Mahadev Matrimony API', version: '0.0.0' },
     paths,
-    components: { schemas: { ErrorEnvelope: jsonSchema(errorEnvelopeSchema) } },
+    components: {
+      schemas: { ErrorEnvelope: jsonSchema(errorEnvelopeSchema) },
+      securitySchemes: {
+        csrfToken: {
+          type: 'apiKey',
+          in: 'header',
+          name: 'X-CSRF-Token',
+          description:
+            'The csrfToken from GET /me/session. Required on every POST, PUT, PATCH and DELETE that uses the login cookie.',
+        },
+      },
+    },
   };
 }

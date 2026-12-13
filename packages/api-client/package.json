@@ -6,7 +6,7 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "generate": "node scripts/generate.mjs",
-    "build": "node scripts/generate.mjs && tsc -p tsconfig.build.json",
+    "build": "node scripts/generate.mjs && tsc -p tsconfig.build.json && node scripts/copy-schema.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src scripts",
     "test": "vitest run"

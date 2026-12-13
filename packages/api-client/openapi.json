@@ -836,15 +836,9 @@
         "tags": [
           "auth"
         ],
-        "parameters": [
+        "security": [
           {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "description": "The csrfToken from GET /me/session.",
-            "schema": {
-              "type": "string"
-            }
+            "csrfToken": []
           }
         ],
         "responses": {
@@ -1046,15 +1040,11 @@
             "schema": {
               "type": "string"
             }
-          },
+          }
+        ],
+        "security": [
           {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "description": "The csrfToken from GET /me/session.",
-            "schema": {
-              "type": "string"
-            }
+            "csrfToken": []
           }
         ],
         "responses": {
@@ -1138,15 +1128,9 @@
         "tags": [
           "auth"
         ],
-        "parameters": [
+        "security": [
           {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "description": "The csrfToken from GET /me/session.",
-            "schema": {
-              "type": "string"
-            }
+            "csrfToken": []
           }
         ],
         "responses": {
@@ -1317,6 +1301,14 @@
           "error"
         ],
         "additionalProperties": false
+      }
+    },
+    "securitySchemes": {
+      "csrfToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "The csrfToken from GET /me/session. Required on every POST, PUT, PATCH and DELETE that uses the login cookie."
       }
     }
   }

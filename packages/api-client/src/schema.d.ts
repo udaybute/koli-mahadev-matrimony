@@ -667,10 +667,7 @@ export interface operations {
     logout: {
         parameters: {
             query?: never;
-            header: {
-                /** @description The csrfToken from GET /me/session. */
-                "X-CSRF-Token": string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -782,10 +779,7 @@ export interface operations {
     revokeMySession: {
         parameters: {
             query?: never;
-            header: {
-                /** @description The csrfToken from GET /me/session. */
-                "X-CSRF-Token": string;
-            };
+            header?: never;
             path: {
                 id: string;
             };
@@ -840,10 +834,7 @@ export interface operations {
     revokeOtherSessions: {
         parameters: {
             query?: never;
-            header: {
-                /** @description The csrfToken from GET /me/session. */
-                "X-CSRF-Token": string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };

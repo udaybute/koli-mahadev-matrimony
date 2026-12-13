@@ -108,3 +108,10 @@ describe('typed client', () => {
     expect([good, badMobile, badLocale, typeof unknownPath]).toHaveLength(4);
   });
 });
+
+describe('published types', () => {
+  it('the build ships schema.d.ts next to index.d.ts, so consumers get typed paths (not any)', async () => {
+    const { existsSync } = await import('node:fs');
+    expect(existsSync(join(process.cwd(), 'dist/schema.d.ts'))).toBe(true);
+  });
+});
