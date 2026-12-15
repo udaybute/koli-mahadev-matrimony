@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskMobile, normalizeIndianMobile, toNationalDigits } from './mobile.js';
+import { maskMobile, normalizeIndianMobile, toCodeDigits, toNationalDigits } from './mobile.js';
 
 describe('normalizeIndianMobile', () => {
   it.each([
@@ -74,5 +74,25 @@ describe('toNationalDigits (live input cleaning)', () => {
 
   it('a foreign number does not become a valid Indian one', () => {
     expect(normalizeIndianMobile(toNationalDigits('+14155552671'))).toBeNull();
+  });
+});
+
+describe('toCodeDigits', () => {
+  it.each([
+    ['123456', '123456'],
+    ['123 456', '123456'],
+    ['123-456', '123456'],
+    ['१२३४५६', '123456'],
+    ['१2३4५6', '123456'],
+    ['12345678', '123456'],
+    ['abc', ''],
+    ['', ''],
+    ['  9 8 7  ', '987'],
+  ])('cleans %j to %j', (raw, expected) => {
+    expect(toCodeDigits(raw)).toBe(expected);
+  });
+
+  it('does not choke on a huge paste', () => {
+    expect(toCodeDigits('1'.repeat(100_000))).toBe('111111');
   });
 });

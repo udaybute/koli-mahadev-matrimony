@@ -42,6 +42,28 @@
       "invalid": "Please enter a valid 10-digit mobile number.",
       "network": "There is a problem with your internet connection. Please check it and try again.",
       "unexpected": "Something went wrong. Please try again."
+    },
+    "verify": {
+      "title": "Verify Your Number",
+      "subtitle": "Enter the 6-digit code we sent to <number>{mobile}</number>.",
+      "codeLabel": "Verification code",
+      "codeHint": "Type or paste the 6-digit code from your SMS.",
+      "submit": "Verify",
+      "verifying": "Verifying…",
+      "incomplete": "Please enter all 6 digits of the code.",
+      "attemptsLeft": "{count, plural, one {{count} attempt left.} other {{count} attempts left.}}",
+      "didntGet": "Did not get the code?",
+      "resend": "Resend code",
+      "resendIn": "You can ask for a new code in {seconds} s",
+      "resending": "Sending…",
+      "resent": "A new code has been sent.",
+      "alreadySent": "A code was sent a moment ago. Please check your messages.",
+      "changeNumber": "Change number",
+      "missing": {
+        "title": "Your verification has timed out",
+        "body": "For your security, the code screen only stays open for a short time. Please enter your mobile number again.",
+        "restart": "Enter mobile number"
+      }
     }
   },
   "errors": {

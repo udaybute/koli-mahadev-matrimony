@@ -49,3 +49,14 @@ export function toNationalDigits(raw: string): string {
 export function maskMobile(e164: string): string {
   return `+91 ••••••${e164.slice(-4)}`;
 }
+
+export const OTP_LENGTH = 6;
+
+/**
+ * Cleans what a person types or pastes into the code box: Devanagari digits become ASCII, spaces,
+ * dashes and anything else that is not a digit are dropped ("123 456" from an SMS works), and the
+ * result is never longer than the code.
+ */
+export function toCodeDigits(raw: string): string {
+  return toAsciiDigits(raw.slice(0, 40)).replace(/\D/g, '').slice(0, OTP_LENGTH);
+}

@@ -1,28 +1,15 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { settle } from '@kmm/api-client';
 import { toNationalDigits } from '@kmm/validation/mobile';
 import type { OtpPurposeInput } from '@kmm/validation';
 import { Icon, cn } from '@kmm/ui';
 import { useRouter } from '@/i18n/navigation';
-import { getCaptchaToken } from '@/lib/captcha';
-import { checkMobile, classifyOtpRequest } from '@/lib/mobile-entry';
+import { checkMobile } from '@/lib/mobile-entry';
+import { requestOtpCode } from '@/lib/otp-request';
 import { savePendingOtp } from '@/lib/pending-otp';
-import { sessionApi } from '@/lib/session-api';
-
-/** Seconds left until `until` (epoch ms), ticking once a second; 0 when there is nothing to wait for. */
-function useCountdown(until: number | null): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (until === null) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [until]);
-  return until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
-}
+import { useCountdown } from '@/lib/use-countdown';
 
 /**
  * One form for both "create account" (SIGNUP) and "log in" (LOGIN): ask for the number, ask the
@@ -64,20 +51,7 @@ export function MobileEntryForm({ purpose }: { purpose: OtpPurposeInput }) {
     inFlight.current = true;
     setBusy(true);
     try {
-      let captchaToken: string;
-      try {
-        captchaToken = await getCaptchaToken();
-      } catch {
-        setError(te('CAPTCHA_FAILED'));
-        return;
-      }
-
-      const result = await settle(
-        sessionApi.api.POST('/api/v1/auth/otp/request', {
-          body: { mobile: check.mobile, locale, purpose, captchaToken },
-        }),
-      );
-      const outcome = classifyOtpRequest(result);
+      const outcome = await requestOtpCode({ mobile: check.mobile, locale, purpose });
 
       if (outcome.kind === 'error') {
         setError(
