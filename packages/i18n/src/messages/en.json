@@ -64,6 +64,31 @@
         "body": "For your security, the code screen only stays open for a short time. Please enter your mobile number again.",
         "restart": "Enter mobile number"
       }
+    },
+    "eligibility": {
+      "title": "Quick Eligibility Check",
+      "subtitle": "Please answer both questions to continue. If either answer is No, signup ends here and we do not keep your details.",
+      "age": {
+        "legend": "Are you 18 years of age or older?"
+      },
+      "community": {
+        "legend": "Are you a member of the Koli Mahadev community?"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "required": "Please choose Yes or No.",
+      "submit": "Continue",
+      "submitting": "Checking…",
+      "ended": {
+        "title": "We cannot create an account",
+        "kept": "Your signup has ended and we have not kept your details.",
+        "home": "Back to home"
+      },
+      "sessionEnded": {
+        "title": "Your signup session has ended",
+        "body": "For your security, signup must be finished within 30 minutes of verifying your number. Please verify your number again to continue.",
+        "restart": "Start again"
+      }
     }
   },
   "errors": {

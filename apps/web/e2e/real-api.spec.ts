@@ -13,6 +13,13 @@ import { messages } from '@kmm/i18n';
  *   node apps/api/dist/main.js 2>&1 | tee /tmp/api.log
  *   # terminal 2: web (production build) and this spec
  *   E2E_API_LOG=/tmp/api.log pnpm --filter @kmm/web exec playwright test e2e/real-api.spec.ts
+ *
+ * REQUEST BUDGET. The real API's own limits stay on (20 code requests per IP per hour, 10 per
+ * browser per hour), and this suite asks for 8 codes per browser project, 16 for both. Redis
+ * keeps those counters for an hour, so a second full run inside the hour is refused (429) and
+ * this spec says so. Run one project at a time (`--project=desktop`), wait an hour, or point the
+ * API at a fresh, unused Redis database number (REDIS_URL=redis://localhost:6379/<N>). Never
+ * flush Redis or raise the limits for this.
  */
 const LOG = process.env.E2E_API_LOG;
 const API = 'http://localhost:4000/api/v1';
@@ -25,26 +32,60 @@ test.describe('against the real API', () => {
   const newNumber = () => `+919${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
   const national = (mobile: string) => mobile.slice(3);
 
-  /** The newest code the development API "sent" to this number. */
-  async function codeSentTo(mobile: string): Promise<string> {
+  const sentLines = (mobile: string) =>
+    readFileSync(LOG!, 'utf8')
+      .split('\n')
+      .filter((l) => l.includes(`[DEV SMS] to ${mobile}`));
+
+  /**
+   * The code from the first line the development API logged for this number after `before`
+   * lines. Asking for a NEW line means a request that was answered with "a code was just sent"
+   * (cooldown) can never hand back an old, already-used code by mistake.
+   */
+  async function codeSentTo(mobile: string, before = 0): Promise<string> {
     for (let i = 0; i < 50; i++) {
-      const lines = readFileSync(LOG!, 'utf8')
-        .split('\n')
-        .filter((l) => l.includes(`[DEV SMS] to ${mobile}`));
-      const last = lines.at(-1);
-      const match = last?.match(/\b(\d{6})\b/);
+      const line = sentLines(mobile)[before];
+      const match = line?.match(/\b(\d{6})\b/);
       if (match) return match[1]!;
       await new Promise((r) => setTimeout(r, 100));
     }
-    throw new Error('no code was sent');
+    throw new Error(
+      `The API logged no new code for ${mobile}. Is E2E_API_LOG the log of the API on port 4000 ` +
+        '(check with `ss -ltnp | grep :4000`), and is the number still in its 30 s resend cooldown?',
+    );
   }
 
-  async function startOn(page: Page, path: 'register' | 'login', mobile: string) {
+  /**
+   * Asks for a code on the register or login screen and returns it once the code screen is up.
+   * If the API refuses (usually the per-IP limit of 20 requests an hour, left over from an
+   * earlier run), fails at once with that message instead of timing out 30 s later.
+   */
+  async function startOn(page: Page, path: 'register' | 'login', mobile: string): Promise<string> {
+    const before = sentLines(mobile).length;
     await page.goto(`/en/${path}`);
     await page.getByLabel(m.auth.mobile.label).fill(national(mobile));
     await page.locator('form button[type=submit]').click();
-    await page.waitForURL('**/en/verify');
+    try {
+      await page.waitForURL('**/en/verify', { timeout: 15_000 });
+    } catch (error) {
+      const shown = await page
+        .locator('form')
+        .getByRole('alert')
+        .first()
+        .innerText()
+        .catch(() => '');
+      if (shown) {
+        throw new Error(
+          `The API refused the code request: "${shown}". Counters from an earlier run last an ` +
+            'hour: run one project at a time, wait, or use an unused Redis database number ' +
+            '(see the note at the top of this file).',
+          { cause: error },
+        );
+      }
+      throw error;
+    }
     await expect(page.getByLabel(m.auth.verify.codeLabel)).toBeFocused();
+    return codeSentTo(mobile, before);
   }
 
   async function enterCode(page: Page, code: string) {
@@ -56,16 +97,62 @@ test.describe('against the real API', () => {
     return Object.fromEntries((await context.cookies()).map((c) => [c.name, c]));
   }
 
+  /** Verifies a brand-new number for signup and lands on the eligibility screen. */
+  async function toEligibility(page: Page): Promise<string> {
+    const number = newNumber();
+    await enterCode(page, await startOn(page, 'register', number));
+    await page.waitForURL('**/en/register/eligibility');
+    return number;
+  }
+
+  async function answer(page: Page, age: 'yes' | 'no', community: 'yes' | 'no') {
+    const e = m.auth.eligibility;
+    await page
+      .getByRole('group', { name: e.age.legend })
+      .getByText(e[age], { exact: true })
+      .click();
+    await page
+      .getByRole('group', { name: e.community.legend })
+      .getByText(e[community], { exact: true })
+      .click();
+    await page.getByRole('button', { name: e.submit, exact: true }).click();
+  }
+
+  /** The last signup call. Only works if eligibility was recorded and the signup session lives. */
+  function completeSignup(page: Page) {
+    return page.request
+      .get(`${API}/legal/consents/current`)
+      .then(
+        (r) =>
+          r.json() as Promise<{
+            data: { consents: { id: string; locale: string; type: string }[] };
+          }>,
+      )
+      .then((c) =>
+        page.request.post(`${API}/auth/signup/complete`, {
+          headers: { 'Idempotency-Key': randomUUID() },
+          data: {
+            createdFor: 'SELF',
+            locale: 'en',
+            consents: c.data.consents
+              .filter((x) => x.locale === 'en' && ['TERMS', 'PRIVACY'].includes(x.type))
+              .map((x) => ({ consentVersionId: x.id })),
+          },
+        }),
+      );
+  }
+
   const mobile = newNumber();
-  let firstCodeUsedAt = 0;
+  /** When the first code for `mobile` was sent: the API's 30 s resend cooldown starts there. */
+  let firstCodeSentAt = 0;
 
   test('a new number: right code opens a signup session and moves to the eligibility step', async ({
     page,
     context,
   }) => {
-    await startOn(page, 'register', mobile);
-    await enterCode(page, await codeSentTo(mobile));
-    firstCodeUsedAt = Date.now();
+    const code = await startOn(page, 'register', mobile);
+    firstCodeSentAt = Date.now();
+    await enterCode(page, code);
     await page.waitForURL('**/en/register/eligibility');
 
     const jar = await cookies(context);
@@ -99,8 +186,7 @@ test.describe('against the real API', () => {
     page,
   }) => {
     const other = newNumber();
-    await startOn(page, 'register', other);
-    const code = await codeSentTo(other);
+    const code = await startOn(page, 'register', other);
     const wrong = code.slice(0, 5) + String((Number(code[5]) + 1) % 10);
 
     await enterCode(page, wrong);
@@ -134,15 +220,53 @@ test.describe('against the real API', () => {
     page,
     context,
   }) => {
-    // A new code for this number may only be asked for 30 seconds after the last one.
-    await page.waitForTimeout(Math.max(0, firstCodeUsedAt + 31_000 - Date.now()));
-    await startOn(page, 'login', mobile);
-    await enterCode(page, await codeSentTo(mobile));
+    // A new code for this number may only be asked for 30 seconds after the last one was sent,
+    // whatever the purpose. That wait is part of this test, so the test's time limit allows for
+    // it (the default 30 s would be used up by the wait alone on a fast machine).
+    test.setTimeout(90_000);
+    await page.waitForTimeout(Math.max(0, firstCodeSentAt + 31_000 - Date.now()));
+    await enterCode(page, await startOn(page, 'login', mobile));
     await page.waitForURL(/\/en\/?$/);
 
     const jar = await cookies(context);
     expect(jar.km_session?.httpOnly).toBe(true);
     const me = await page.request.get(`${API}/me/session`);
     expect(me.status()).toBe(200);
+  });
+
+  test('eligibility, Yes to both: the server records it, so signup can then be completed', async ({
+    page,
+  }) => {
+    await toEligibility(page);
+    await answer(page, 'yes', 'yes');
+    await page.waitForURL('**/en/register/consent');
+    expect((await completeSignup(page)).status()).toBe(201); // refused (409) unless recorded
+  });
+
+  test('eligibility, a No: the signup ends for real, the cookie goes and nothing can be completed', async ({
+    page,
+    context,
+  }) => {
+    await toEligibility(page);
+    expect((await cookies(context)).kmm_signup).toBeDefined();
+    await answer(page, 'yes', 'no');
+
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      m.auth.eligibility.ended.title,
+    );
+    expect((await cookies(context)).kmm_signup).toBeUndefined(); // cleared by the API's response
+    expect((await completeSignup(page)).status()).toBe(401); // no session, so no account
+  });
+
+  test('eligibility, no signup session: the person is told to start again', async ({
+    page,
+    context,
+  }) => {
+    await toEligibility(page);
+    await context.clearCookies(); // what an expired or never-created session looks like
+    await answer(page, 'yes', 'yes');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      m.auth.eligibility.sessionEnded.title,
+    );
   });
 });
