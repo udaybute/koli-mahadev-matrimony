@@ -118,6 +118,16 @@ test.describe('against the real API', () => {
     await page.getByRole('button', { name: e.submit, exact: true }).click();
   }
 
+  /** On the consent screen: who it is for, both boxes, Create account. */
+  async function createAccount(page: Page, who: 'SELF') {
+    const k = m.auth.consent;
+    await expect(page.getByRole('checkbox')).toHaveCount(2); // the real consent list has loaded
+    await page.getByText(k.createdFor[who], { exact: true }).click();
+    await page.getByRole('checkbox').first().check();
+    await page.getByRole('checkbox').nth(1).check();
+    await page.getByRole('button', { name: k.submit, exact: true }).click();
+  }
+
   /** The last signup call. Only works if eligibility was recorded and the signup session lives. */
   function completeSignup(page: Page) {
     return page.request
@@ -234,13 +244,20 @@ test.describe('against the real API', () => {
     expect(me.status()).toBe(200);
   });
 
-  test('eligibility, Yes to both: the server records it, so signup can then be completed', async ({
+  test('eligibility Yes to both, then the consent screen: a real account and a real login session', async ({
     page,
+    context,
   }) => {
     await toEligibility(page);
     await answer(page, 'yes', 'yes');
-    await page.waitForURL('**/en/register/consent');
-    expect((await completeSignup(page)).status()).toBe(201); // refused (409) unless recorded
+    await page.waitForURL('**/en/register/consent'); // the server recorded the two Yes answers
+    await createAccount(page, 'SELF');
+    await page.waitForURL('**/en/register/complete');
+
+    const jar = await cookies(context);
+    expect(jar.km_session?.httpOnly).toBe(true); // the login session the API opened
+    expect(jar.kmm_signup).toBeUndefined(); // the signup session is spent
+    expect((await page.request.get(`${API}/me/session`)).status()).toBe(200);
   });
 
   test('eligibility, a No: the signup ends for real, the cookie goes and nothing can be completed', async ({
@@ -258,15 +275,27 @@ test.describe('against the real API', () => {
     expect((await completeSignup(page)).status()).toBe(401); // no session, so no account
   });
 
-  test('eligibility, no signup session: the person is told to start again', async ({
+  test('refusals on the way: eligibility missing, then no signup session (eligibility and consent screens)', async ({
     page,
     context,
   }) => {
+    const e = m.auth.eligibility;
+    const k = m.auth.consent;
     await toEligibility(page);
-    await context.clearCookies(); // what an expired or never-created session looks like
+
+    // 1. Straight to the consent screen without answering the eligibility questions.
+    await page.goto('/en/register/consent');
+    await createAccount(page, 'SELF');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(k.eligibilityRequired.title);
+    await page.getByRole('link', { name: k.eligibilityRequired.cta }).click();
+    await page.waitForURL('**/en/register/eligibility');
+
+    // 2. The signup session is gone (expired, or never there): both screens say to start again.
+    await context.clearCookies();
     await answer(page, 'yes', 'yes');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      m.auth.eligibility.sessionEnded.title,
-    );
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e.sessionEnded.title);
+    await page.goto('/en/register/consent');
+    await createAccount(page, 'SELF');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(e.sessionEnded.title);
   });
 });

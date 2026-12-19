@@ -89,6 +89,46 @@
         "body": "For your security, signup must be finished within 30 minutes of verifying your number. Please verify your number again to continue.",
         "restart": "Start again"
       }
+    },
+    "consent": {
+      "title": "Create Your Account",
+      "subtitle": "Tell us who this profile is for, then read and accept the Terms and the Privacy Policy. Nothing is accepted until you tick the boxes.",
+      "createdFor": {
+        "legend": "This profile is being created for",
+        "SELF": "Myself",
+        "SON": "My son",
+        "DAUGHTER": "My daughter",
+        "BROTHER": "My brother",
+        "SISTER": "My sister",
+        "OTHER_FAMILY": "Another family member"
+      },
+      "terms": "I agree to the <terms>Terms of Use</terms>.",
+      "privacy": "I agree to the <privacy>Privacy Policy</privacy>.",
+      "required": "Please choose one option.",
+      "mustAccept": "Please tick this box to continue.",
+      "submit": "Create account",
+      "submitting": "Creating your account…",
+      "loading": "Loading…",
+      "loadFailed": {
+        "body": "We could not load the latest Terms. Please check your connection and try again.",
+        "retry": "Try again"
+      },
+      "updated": "The Terms or the Privacy Policy were updated. Please read and accept them again.",
+      "conflict": {
+        "title": "We could not create your account",
+        "body": "A profile may already exist for this number. If it does, please log in instead.",
+        "login": "Log in"
+      },
+      "eligibilityRequired": {
+        "title": "One step is missing",
+        "cta": "Answer the questions"
+      },
+      "newTab": "(opens in a new tab)"
+    },
+    "ready": {
+      "title": "Your account is ready",
+      "body": "Thank you for registering. Your account has been created.",
+      "home": "Back to home"
     }
   },
   "errors": {
