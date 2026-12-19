@@ -1,8 +1,10 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { AppError } from '../../../common/app-error.js';
+import { APP_CONFIG, type AppConfig } from '../../../config/env.js';
 import { CryptoService } from '../../system/index.js';
 import { OtpRepository, type OtpPurposeValue } from '../data/otp.repository.js';
+import { isDemoMobile } from '../domain/demo-otp.js';
 import { MOBILE_INDEX_CONTEXT } from '../domain/mobile-index.js';
 import { SMS_PROVIDER, type OtpLocale, type SmsProvider } from './sms/sms-provider.js';
 
@@ -45,6 +47,7 @@ export class OtpService {
     private readonly repo: OtpRepository,
     private readonly crypto: CryptoService,
     @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
+    @Inject(APP_CONFIG) private readonly config: Pick<AppConfig, 'DEMO_OTP_CODE'>,
   ) {}
 
   mobileHash(mobile: string): string {
@@ -52,7 +55,11 @@ export class OtpService {
   }
 
   async issue(input: IssueOtpInput): Promise<IssuedOtp> {
-    const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
+    const demo = this.config.DEMO_OTP_CODE;
+    const code =
+      demo !== undefined && isDemoMobile(input.mobile)
+        ? demo
+        : randomInt(0, 1_000_000).toString().padStart(6, '0');
     const salt = randomBytes(16).toString('hex');
     const outcome = await this.repo.issue({
       purpose: input.purpose,

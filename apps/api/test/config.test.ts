@@ -46,3 +46,15 @@ describe('config validation', () => {
     );
   });
 });
+
+describe('demo OTP code', () => {
+  it('accepts six digits outside production', () => {
+    expect(loadConfig({ ...TEST_ENV, DEMO_OTP_CODE: '123456' }).DEMO_OTP_CODE).toBe('123456');
+    expect(() => loadConfig({ ...TEST_ENV, DEMO_OTP_CODE: '12345' })).toThrow(ConfigError);
+  });
+  it('is refused in production', () => {
+    expect(() =>
+      loadConfig({ ...TEST_ENV, NODE_ENV: 'production', DEMO_OTP_CODE: '123456' }),
+    ).toThrow(/DEMO_OTP_CODE/);
+  });
+});

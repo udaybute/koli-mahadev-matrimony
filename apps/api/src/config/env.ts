@@ -28,6 +28,14 @@ export const envSchema = z.object({
   SMS_PROVIDER: z.enum(['console']).default('console'),
   /** Minimum time an OTP request takes, so known and unknown numbers cannot be told apart by timing. */
   OTP_MIN_RESPONSE_MS: z.coerce.number().int().min(0).max(5000).default(800),
+  /**
+   * Development demo login: when set (six digits), the reserved demo numbers +91 99999 00000 to
+   * +91 99999 00009 always receive this code. Real numbers are unaffected. Refused in production.
+   */
+  DEMO_OTP_CODE: z
+    .string()
+    .regex(/^\d{6}$/, 'must be exactly six digits')
+    .optional(),
   /** Bot challenge. 'none' accepts everything (development and test only). */
   CAPTCHA_PROVIDER: z.enum(['none']).default('none'),
   SWAGGER_ENABLED: z
@@ -63,6 +71,9 @@ export function loadConfig(raw: Record<string, string | undefined> = process.env
   }
   if (config.NODE_ENV === 'production') {
     const problems: string[] = [];
+    if (config.DEMO_OTP_CODE !== undefined) {
+      problems.push('DEMO_OTP_CODE: must not be set in production');
+    }
     if (config.SMS_PROVIDER === 'console') {
       problems.push('SMS_PROVIDER: "console" is not allowed in production');
     }
