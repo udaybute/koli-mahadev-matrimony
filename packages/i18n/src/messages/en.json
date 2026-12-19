@@ -126,9 +126,33 @@
       "newTab": "(opens in a new tab)"
     },
     "ready": {
-      "title": "Your account is ready",
-      "body": "Thank you for registering. Your account has been created.",
-      "home": "Back to home"
+      "title": "Your account is ready!",
+      "body": "Welcome to Koli Mahadev Matrimony. Let's create your profile so you can discover meaningful connections.",
+      "checking": "Checking your session…",
+      "stepsLabel": "Your progress",
+      "steps": {
+        "account": {
+          "name": "Account created",
+          "status": "Completed"
+        },
+        "profile": {
+          "name": "Profile creation",
+          "status": "Next step"
+        },
+        "matches": {
+          "name": "Discover matches",
+          "status": "Coming next"
+        }
+      },
+      "createProfile": "Create my profile",
+      "createProfileSoon": "Profile creation opens soon. Your account is saved.",
+      "later": "Complete profile later",
+      "logout": "Log out",
+      "loggingOut": "Logging out…",
+      "loadFailed": {
+        "body": "We could not check your session. Please try again.",
+        "retry": "Try again"
+      }
     }
   },
   "errors": {

@@ -379,14 +379,6 @@ for (const locale of LOCALES) {
       await page.waitForURL(`**/${locale}/register/complete`);
       expect(sent.count).toBe(1);
     });
-
-    test('the account-ready page has its words and a way home', async ({ page }) => {
-      await page.goto(`/${locale}/register/complete`);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(m.ready.title);
-      await expect(page.getByText(m.ready.body)).toBeVisible();
-      await page.getByRole('link', { name: m.ready.home }).click();
-      await page.waitForURL(new RegExp(`/${locale}/?$`));
-    });
   });
 }
 

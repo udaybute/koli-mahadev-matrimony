@@ -258,6 +258,21 @@ test.describe('against the real API', () => {
     expect(jar.km_session?.httpOnly).toBe(true); // the login session the API opened
     expect(jar.kmm_signup).toBeUndefined(); // the signup session is spent
     expect((await page.request.get(`${API}/me/session`)).status()).toBe(200);
+
+    // The account-ready screen shows for this real session, and Log out really ends it.
+    const ready = messages.en.auth.ready;
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(ready.title);
+    await page.getByRole('button', { name: ready.logout }).click();
+    await page.waitForURL(/\/en\/?$/);
+    expect((await cookies(context)).km_session).toBeUndefined();
+    expect((await page.request.get(`${API}/me/session`)).status()).toBe(401);
+  });
+
+  test('the account-ready page is not for visitors: no login session means the login page', async ({
+    page,
+  }) => {
+    await page.goto('/en/register/complete');
+    await page.waitForURL('**/en/login');
   });
 
   test('eligibility, a No: the signup ends for real, the cookie goes and nothing can be completed', async ({
