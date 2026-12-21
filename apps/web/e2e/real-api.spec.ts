@@ -236,7 +236,7 @@ test.describe('against the real API', () => {
     test.setTimeout(90_000);
     await page.waitForTimeout(Math.max(0, firstCodeSentAt + 31_000 - Date.now()));
     await enterCode(page, await startOn(page, 'login', mobile));
-    await page.waitForURL(/\/en\/?$/);
+    await page.waitForURL('**/en/account');
 
     const jar = await cookies(context);
     expect(jar.km_session?.httpOnly).toBe(true);
@@ -262,7 +262,7 @@ test.describe('against the real API', () => {
     // The account-ready screen shows for this real session, and Log out really ends it.
     const ready = messages.en.auth.ready;
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(ready.title);
-    await page.getByRole('button', { name: ready.logout }).click();
+    await page.locator('main').getByRole('button', { name: ready.logout }).click();
     await page.waitForURL(/\/en\/?$/);
     expect((await cookies(context)).km_session).toBeUndefined();
     expect((await page.request.get(`${API}/me/session`)).status()).toBe(401);

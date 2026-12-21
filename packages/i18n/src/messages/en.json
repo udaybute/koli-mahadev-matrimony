@@ -7,7 +7,10 @@
     "home": "Home",
     "login": "Log in",
     "register": "Create profile",
-    "language": "Language"
+    "language": "Language",
+    "myAccount": "My account",
+    "logout": "Log out",
+    "account": "Account"
   },
   "home": {
     "title": "Find a life partner within the Koli Mahadev community",
@@ -153,6 +156,10 @@
         "body": "We could not check your session. Please try again.",
         "retry": "Try again"
       }
+    },
+    "account": {
+      "title": "Welcome back",
+      "body": "You are logged in. More of your account will appear here soon."
     }
   },
   "errors": {

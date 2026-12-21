@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { type Page, type Route } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { messages } from '@kmm/i18n';
 
 /**
@@ -64,7 +65,7 @@ for (const locale of LOCALES) {
       const create = page.getByRole('button', { name: m.createProfile });
       await expect(create).toBeDisabled();
       await expect(create).toHaveAccessibleDescription(m.createProfileSoon);
-      expect(me.count).toBe(1);
+      expect(me.count).toBeGreaterThanOrEqual(1); // the page asks (the header asks too)
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 
       await page.getByRole('link', { name: m.later }).click();
@@ -84,13 +85,15 @@ for (const locale of LOCALES) {
     });
 
     test('if the session cannot be checked, it says so and can try again', async ({ page }) => {
-      await mock(page, ME, (route, n) =>
-        n === 1 ? fail(503, 'SERVICE_UNAVAILABLE')(route) : loggedIn()(route),
+      const up = { value: false }; // the API is down until the person has pressed Try again
+      await mock(page, ME, (route) =>
+        up.value ? loggedIn()(route) : fail(503, 'SERVICE_UNAVAILABLE')(route),
       );
       await page.goto(`/${locale}/register/complete`);
       await expect(alertOf(page)).toHaveText(m.loadFailed.body);
       await expect(page).toHaveURL(new RegExp(`/${locale}/register/complete`));
-      await page.getByRole('button', { name: m.loadFailed.retry }).click();
+      up.value = true;
+      await scope(page).getByRole('button', { name: m.loadFailed.retry }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(m.title);
     });
 
@@ -98,7 +101,7 @@ for (const locale of LOCALES) {
       await mock(page, ME, loggedIn('tok-9'));
       const out = await mock(page, LOGOUT, json(200, { data: { loggedOut: true } }));
       await page.goto(`/${locale}/register/complete`);
-      await page.getByRole('button', { name: m.logout }).click();
+      await scope(page).getByRole('button', { name: m.logout }).click();
       await page.waitForURL(new RegExp(`/${locale}/?$`));
       expect(out.count).toBe(1);
       expect(out.tokens[0]).toBe('tok-9');
@@ -108,20 +111,21 @@ for (const locale of LOCALES) {
       await mock(page, ME, loggedIn());
       await mock(page, LOGOUT, fail(401, 'SESSION_EXPIRED'));
       await page.goto(`/${locale}/register/complete`);
-      await page.getByRole('button', { name: m.logout }).click();
+      await scope(page).getByRole('button', { name: m.logout }).click();
       await page.waitForURL(new RegExp(`/${locale}/?$`));
     });
 
     test('a stale CSRF token is refreshed and logout is tried once more', async ({ page }) => {
-      const me = await mock(page, ME, (route, n) => loggedIn(n === 1 ? 'old' : 'new')(route));
-      const out = await mock(page, LOGOUT, (route, n) =>
+      const ref: { out?: Seen } = {};
+      // Until the first logout has been refused, the API hands out the old token; then a new one.
+      await mock(page, ME, (route) => loggedIn((ref.out?.count ?? 0) === 0 ? 'old' : 'new')(route));
+      const out = (ref.out = await mock(page, LOGOUT, (route, n) =>
         n === 1 ? fail(403, 'CSRF_FAILED')(route) : json(200, { data: { loggedOut: true } })(route),
-      );
+      ));
       await page.goto(`/${locale}/register/complete`);
-      await page.getByRole('button', { name: m.logout }).click();
+      await scope(page).getByRole('button', { name: m.logout }).click();
       await page.waitForURL(new RegExp(`/${locale}/?$`));
       expect(out.tokens).toEqual(['old', 'new']);
-      expect(me.count).toBe(2);
     });
 
     test('a failed logout keeps the person here, says why, and can be tried again', async ({
@@ -134,10 +138,10 @@ for (const locale of LOCALES) {
           : json(200, { data: { loggedOut: true } })(route),
       );
       await page.goto(`/${locale}/register/complete`);
-      await page.getByRole('button', { name: m.logout }).click();
+      await scope(page).getByRole('button', { name: m.logout }).click();
       await expect(alertOf(page)).toHaveText(messages[locale].errors.SERVICE_UNAVAILABLE);
-      await expect(page.getByRole('button', { name: m.logout })).toBeEnabled();
-      await page.getByRole('button', { name: m.logout }).click();
+      await expect(scope(page).getByRole('button', { name: m.logout })).toBeEnabled();
+      await scope(page).getByRole('button', { name: m.logout }).click();
       await page.waitForURL(new RegExp(`/${locale}/?$`));
       expect(out.count).toBe(2);
     });
@@ -153,14 +157,16 @@ for (const locale of LOCALES) {
         await route.continue();
       });
       await page.goto(`/${locale}/register/complete`);
-      await page.getByRole('button', { name: m.logout }).evaluate((el) => {
-        (el as HTMLButtonElement).click();
-        (el as HTMLButtonElement).click();
-      });
-      await expect(page.getByRole('button', { name: m.loggingOut })).toBeDisabled();
+      await scope(page)
+        .getByRole('button', { name: m.logout })
+        .evaluate((el) => {
+          (el as HTMLButtonElement).click();
+          (el as HTMLButtonElement).click();
+        });
+      await expect(scope(page).getByRole('button', { name: m.loggingOut })).toBeDisabled();
       await expect.poll(() => out.count).toBe(1);
       await page.waitForTimeout(400); // the reply is in; the home page is still on its way
-      await expect(page.getByRole('button', { name: m.loggingOut })).toBeDisabled();
+      await expect(scope(page).getByRole('button', { name: m.loggingOut })).toBeDisabled();
       await page.waitForURL(new RegExp(`/${locale}/?$`));
       expect(out.count).toBe(1);
     });
@@ -173,7 +179,7 @@ test('a network failure while logging out is reported and nothing is lost', asyn
     r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: cors }) : r.abort(),
   );
   await page.goto('/en/register/complete');
-  await page.getByRole('button', { name: messages.en.auth.ready.logout }).click();
+  await scope(page).getByRole('button', { name: messages.en.auth.ready.logout }).click();
   await expect(alertOf(page)).toHaveText(messages.en.auth.mobile.network);
   await expect(page).toHaveURL(/\/en\/register\/complete/);
 });
@@ -197,5 +203,5 @@ test('the keyboard reaches the later link and the log out button', async ({ page
   await page.keyboard.press('Tab'); // the disabled button is skipped
   await expect(page.getByRole('link', { name: m.later })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: m.logout })).toBeFocused();
+  await expect(scope(page).getByRole('button', { name: m.logout })).toBeFocused();
 });

@@ -66,22 +66,24 @@ Tiers: **Anon** = logged out · **Member** = logged-in, eligible, not connected 
 Block and unavailability: if either side blocked the other, or the profile is not discoverable, the response is the same generic *unavailable* result as a non-existent code.
 
 ## 4. Authentication and OTP
-
-| Control | Default |
+| Control | Default (as built in M2) |
 |---|---|
 | Code | 6 digits from a CSPRNG |
-| Storage | `HMAC-SHA-256(code, per-challenge salt + server pepper)`; never plaintext, never logged; constant-time comparison |
-| Expiry | 5 minutes; a new challenge invalidates the previous one; single use |
-| Verify attempts | 5 per challenge, then the challenge is dead |
-| Resend | 30 s cooldown (matches the design timer); ≤ 5 sends / number / hour, ≤ 10 / day |
-| Per-IP / per-device | ≤ 20 requests / IP / hour; device cookie id counted; CAPTCHA (e.g. Turnstile) after a threshold and always on signup |
+| Storage | Keyed HMAC of the code (server key, bound to the number and purpose); never plaintext, never logged; constant-time comparison |
+| Expiry | 5 minutes; a new challenge for the same number and purpose replaces the previous one; single use |
+| Verify attempts | 5 per challenge, then the challenge is dead (`OTP_TOO_MANY_ATTEMPTS`) |
+| Resend | 30 s cooldown **per number, across both purposes**, measured from the last send (`OTP_COOLDOWN`, with `Retry-After`); ≤ 5 sends / number / hour and ≤ 10 / day (`OTP_SEND_LIMIT`) |
+| Rate limits (per hour) | `otp-request` 20 / IP (counts every request, including ones answered by the cooldown) · `otp-device` 10 / device cookie `kmm_did` · `otp-verify` 60 / IP · `signup-eligibility` 30 / IP · `signup-complete` 10 / IP. Counters live in Redis for an hour; they are never flushed or raised to make a test pass |
+| Bot challenge | Always on `SIGNUP`; on `LOGIN` after 3 requests / IP / hour. Only a no-op verifier exists today: it accepts anything in development and test, and **the API refuses to start in production with it**. A real provider (e.g. Turnstile) is a launch blocker |
 | Country | +91 only until OD-29 says otherwise |
-| Anti-enumeration | `POST /auth/otp/request` returns an identical response for known and unknown numbers (`purpose: SIGNUP \| LOGIN`); response timing equalised; for `LOGIN` with an unknown number no SMS is sent. After verification: known number → session; unknown number → short-lived **signup session** (hashed token, 30 min) |
-| Account creation | The `user` row is created only after OTP **and** the eligibility/18+ declarations are completed; a "No" answer stores nothing |
-| Sensitive re-auth | Fresh OTP (≤ 10 min) required for: change mobile, export data, delete account, change email |
-| Sessions | Idle 30 days, absolute 90 days (members) — long on purpose for elders on shared family phones, mitigated by re-OTP for sensitive actions and visible session list; revocable instantly |
-| Provider | Adapter with `console` (dev) and the chosen SMS provider; India transactional SMS typically needs sender-ID and template registration — confirm with the provider (OD-01, OD-29) |
-
+| Anti-enumeration | `POST /auth/otp/request` returns the same `200 { resendAfterSeconds }` for known and unknown numbers; response time is padded to a floor (`OTP_MIN_RESPONSE_MS`); for `LOGIN` with an unknown number a phantom challenge is stored and no SMS is sent. Only a person who has just proved they hold the number learns the outcome (`LOGIN` or `SIGNUP`) |
+| Signup session | After a verified `SIGNUP`: a 30-minute session in the `kmm_signup` cookie (HttpOnly, hashed token). A "No" to either eligibility question deletes it and clears the cookie in the same response; nothing else is stored |
+| Account creation | The `user` row is created only after OTP, both eligibility declarations **and** explicit acceptance of the current Terms and Privacy versions. One transaction writes the user, draft profile, consents, an audit row and the first session. The age and community declarations are attached by the server, not the client. A replayed request returns the saved answer and sets **no** login cookie |
+| Sensitive re-auth | Fresh OTP (≤ 10 min) required for: change mobile, export data, delete account, change email. **Not built yet** |
+| Sessions | Opaque random token, only its hash stored; cookie `km_session` in development and `__Host-km_session` in production. Idle 30 days, absolute 90 days (members) — long on purpose for elders on shared family phones, mitigated by re-OTP for sensitive actions and a visible session list; revocable instantly. Logout ends the session on the server. CSRF: the token from `GET /me/session` in `X-CSRF-Token`, tied to that one session |
+| Logs and audit | No log line or audit row ever holds an OTP, a mobile number, a token or a full IP address (IPs are stored as a /24 or /48 prefix). Audit is append-only; a failed audit write never blocks a request, except for `SIGNUP_COMPLETED` |
+| Provider | Adapter with `console` (development only) and the chosen SMS provider; **production refuses to start with `console`**. India transactional SMS typically needs sender-ID and template registration — confirm with the provider (OD-01, OD-29) |
+| Development demo login | `DEMO_OTP_CODE` (six digits) gives the reserved numbers +91 99999 00000 to 00009 a fixed code; every other number stays random. **Production refuses to start if it is set** |
 ## 5. Transport, headers, CSRF, secrets
 
 - TLS 1.2+ everywhere, HSTS with preload once stable; secure cookies with `__Host-` prefix; `SameSite=Lax`; CSRF header + `Origin` check on unsafe methods.

@@ -63,11 +63,11 @@ export function classifyVerify(result: ApiResult<{ outcome: 'LOGIN' | 'SIGNUP' }
 
 /**
  * Where a proven number goes next. SIGNUP: the API has opened a signup session and the next step
- * is the eligibility questions. LOGIN: the API has opened a login session; until the member
- * area exists (M3+) that is the home page. Change it here when those screens arrive.
+ * is the eligibility questions. LOGIN: the API has opened a login session and the member
+ * lands on their account page (a fuller member area arrives in M3+; change it here then).
  */
-export function destinationFor(outcome: 'LOGIN' | 'SIGNUP'): '/' | '/register/eligibility' {
-  return outcome === 'SIGNUP' ? '/register/eligibility' : '/';
+export function destinationFor(outcome: 'LOGIN' | 'SIGNUP'): '/account' | '/register/eligibility' {
+  return outcome === 'SIGNUP' ? '/register/eligibility' : '/account';
 }
 
 /** "Change number" and "start again" lead back to the screen the person began on. */

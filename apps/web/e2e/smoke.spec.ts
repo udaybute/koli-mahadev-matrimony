@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, isOutside, isProblem } from './fixtures';
 import { messages } from '@kmm/i18n';
 
 const LOCALES = ['en', 'mr', 'hi'] as const;
@@ -10,11 +10,11 @@ for (const locale of LOCALES) {
     const external: string[] = [];
     const errors: string[] = [];
     page.on('request', (r) => {
-      if (!r.url().startsWith('http://localhost:3000')) external.push(r.url());
+      if (isOutside(r.url())) external.push(r.url());
     });
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
-      if (m.type() === 'error') errors.push(m.text());
+      if (isProblem(m)) errors.push(m.text());
     });
 
     await page.goto(`/${locale}`);

@@ -98,7 +98,7 @@ describe('classifyVerify', () => {
 describe('where to go next', () => {
   it('sends a new member to the eligibility questions and a returning one home', () => {
     expect(destinationFor('SIGNUP')).toBe('/register/eligibility');
-    expect(destinationFor('LOGIN')).toBe('/');
+    expect(destinationFor('LOGIN')).toBe('/account');
   });
 
   it('change-number leads back to the screen the person started on', () => {

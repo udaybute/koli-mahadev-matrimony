@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, isOutside, isProblem } from './fixtures';
 import { messages } from '@kmm/i18n';
 
 /**
@@ -80,10 +81,10 @@ for (const locale of LOCALES) {
       const errors: string[] = [];
       page.on('request', (r) => {
         const u = r.url();
-        if (!u.startsWith('http://localhost:3000') && !u.startsWith('data:')) external.push(u);
+        if (isOutside(u)) external.push(u);
       });
       page.on('pageerror', (err) => errors.push(err.message));
-      page.on('console', (c) => c.type() === 'error' && errors.push(c.text()));
+      page.on('console', (c) => isProblem(c) && errors.push(c.text()));
 
       await page.goto(`/${locale}/register/eligibility`);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);

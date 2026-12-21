@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { type Locator, type Page, type Route } from '@playwright/test';
+import { expect, test, isOutside, isProblem } from './fixtures';
 import { messages } from '@kmm/i18n';
 
 /**
@@ -122,11 +123,10 @@ for (const locale of LOCALES) {
       const errors: string[] = [];
       page.on('request', (r) => {
         const u = r.url();
-        if (!u.startsWith('http://localhost:3000') && !u.startsWith(API) && !u.startsWith('data:'))
-          external.push(u);
+        if (isOutside(u)) external.push(u);
       });
       page.on('pageerror', (err) => errors.push(err.message));
-      page.on('console', (msg) => msg.type() === 'error' && errors.push(msg.text()));
+      page.on('console', (msg) => isProblem(msg) && errors.push(msg.text()));
 
       await open(page, locale);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -263,7 +263,7 @@ for (const locale of LOCALES) {
 
           await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
           await expect(page.getByRole('checkbox')).toHaveCount(0);
-          await page.getByRole('link', { name: link }).click();
+          await page.locator('main').getByRole('link', { name: link }).click();
           await page.waitForURL(`**/${locale}/${path}`);
         });
       }

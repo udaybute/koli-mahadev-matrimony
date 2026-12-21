@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { type Page, type Route } from '@playwright/test';
+import { expect, test, isOutside, isProblem } from './fixtures';
 import { messages } from '@kmm/i18n';
 
 /**
@@ -43,6 +44,10 @@ const json =
       json: body,
     });
 const verified = (outcome: 'LOGIN' | 'SIGNUP') => json(200, { data: { outcome } });
+const ME = 'http://localhost:4000/api/v1/me/session';
+const loggedIn = json(200, {
+  data: { account: { id: 'u1', status: 'ACTIVE', locale: 'en' }, csrfToken: 'csrf' },
+});
 const sent = json(200, { data: { resendAfterSeconds: 30 } });
 const fail = (
   status: number,
@@ -113,10 +118,10 @@ for (const locale of LOCALES) {
         const errors: string[] = [];
         page.on('request', (r) => {
           const u = r.url();
-          if (!u.startsWith('http://localhost:3000') && !u.startsWith('data:')) external.push(u);
+          if (isOutside(u)) external.push(u);
         });
         page.on('pageerror', (err) => errors.push(err.message));
-        page.on('console', (c) => c.type() === 'error' && errors.push(c.text()));
+        page.on('console', (c) => isProblem(c) && errors.push(c.text()));
         await seed(page, { purpose });
 
         await page.goto(`/${locale}/verify`);
@@ -176,12 +181,15 @@ for (const locale of LOCALES) {
       }) => {
         await seed(page, { purpose });
         const seen = await mock(page, VERIFY, verified(purpose));
+        await mock(page, ME, loggedIn);
         await page.goto(`/${locale}/verify`);
         await codeBox(page, locale).fill('123456');
         await verifyButton(page).click();
 
         await page.waitForURL(
-          purpose === 'SIGNUP' ? `**/${locale}/register/eligibility` : new RegExp(`/${locale}/?$`),
+          purpose === 'SIGNUP'
+            ? `**/${locale}/register/eligibility`
+            : new RegExp(`/${locale}/account/?$`),
         );
         expect(seen.bodies).toEqual([{ mobile: MOBILE, purpose, code: '123456' }]);
         expect(await stored(page)).toBeNull();
@@ -364,6 +372,7 @@ for (const locale of LOCALES) {
         return answer(r);
       };
       const verifySeen = await mock(page, VERIFY, slow(verified('LOGIN')));
+      await mock(page, ME, loggedIn);
       await page.goto(`/${locale}/verify`);
       await codeBox(page, locale).fill('123456');
       // Two submits in the same tick: nothing can re-render between them.
@@ -372,7 +381,7 @@ for (const locale of LOCALES) {
         form.requestSubmit();
         form.requestSubmit();
       });
-      await page.waitForURL(new RegExp(`/${locale}/?$`));
+      await page.waitForURL(new RegExp(`/${locale}/account/?$`));
       expect(verifySeen.bodies).toHaveLength(1);
 
       const page2 = await page.context().newPage();
@@ -391,10 +400,11 @@ for (const locale of LOCALES) {
       // Registering with a number that already has an account ends in a login session.
       await seed(page, { purpose: 'SIGNUP' });
       await mock(page, VERIFY, verified('LOGIN'));
+      await mock(page, ME, loggedIn);
       await page.goto(`/${locale}/verify`);
       await codeBox(page, locale).fill('123456');
       await verifyButton(page).click();
-      await page.waitForURL(new RegExp(`/${locale}/?$`));
+      await page.waitForURL(new RegExp(`/${locale}/account/?$`));
     });
 
     test('change number goes back to the right screen and forgets the number', async ({ page }) => {
@@ -436,7 +446,7 @@ for (const locale of LOCALES) {
 
       test('offers login too', async ({ page }) => {
         await page.goto(`/${locale}/verify`);
-        await page.getByRole('link', { name: m.register.loginLink }).click();
+        await page.locator('#main').getByRole('link', { name: m.register.loginLink }).click();
         await page.waitForURL(`**/${locale}/login`);
       });
     });

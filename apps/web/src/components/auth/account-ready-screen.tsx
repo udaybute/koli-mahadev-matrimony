@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { settle } from '@kmm/api-client';
 import { Icon, buttonVariants, cn } from '@kmm/ui';
 import { Link, useRouter } from '@/i18n/navigation';
-import { classifyLogout, classifyReadySession } from '@/lib/account-ready';
+import { classifyReadySession } from '@/lib/account-ready';
 import { sessionApi } from '@/lib/session-api';
+import { useLogout } from '@/lib/use-logout';
 
 const shell =
   'mx-auto flex w-full max-w-[520px] flex-col gap-gutter-md px-gutter-md py-gutter-xl md:py-section-sm';
@@ -25,15 +25,12 @@ type View = 'checking' | 'ready' | 'failed';
  */
 export function AccountReadyScreen() {
   const t = useTranslations('auth');
-  const te = useTranslations('errors');
+  const tAll = useTranslations();
   const router = useRouter();
   const hintId = useId();
-  const inFlight = useRef(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const [view, setView] = useState<View>('checking');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const check = useCallback(async () => {
     setView('checking');
@@ -51,47 +48,7 @@ export function AccountReadyScreen() {
     if (view === 'ready') headingRef.current?.focus();
   }, [view]);
 
-  async function logout() {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    setError(null);
-    let leaving = false;
-    try {
-      const send = () => settle(sessionApi.api.POST('/api/v1/auth/logout'));
-      let outcome = classifyLogout(await send());
-      if (outcome.kind === 'refresh-token') {
-        // The token belongs to one login session: fetch the current one and try once more.
-        await sessionApi.loadSession();
-        outcome = classifyLogout(await send());
-      }
-      switch (outcome.kind) {
-        case 'done':
-          sessionApi.forgetSession();
-          leaving = true; // stay busy until the home page takes over
-          router.replace('/');
-          return;
-        case 'refresh-token':
-          setError(te('CSRF_FAILED'));
-          return;
-        case 'network':
-          setError(t('mobile.network'));
-          return;
-        case 'error':
-          setError(
-            ['RATE_LIMITED', 'SERVICE_UNAVAILABLE', 'INTERNAL'].includes(outcome.code)
-              ? te(outcome.code)
-              : t('mobile.unexpected'),
-          );
-          return;
-      }
-    } finally {
-      if (!leaving) {
-        inFlight.current = false;
-        setBusy(false);
-      }
-    }
-  }
+  const { logout, busy, problem } = useLogout(() => router.replace('/'));
 
   if (view === 'checking') {
     return (
@@ -168,8 +125,8 @@ export function AccountReadyScreen() {
       </div>
 
       <div className="flex flex-col gap-gutter-xs">
-        <p role="alert" className={cn('text-body-sm text-error', !error && 'hidden')}>
-          {error}
+        <p role="alert" className={cn('text-body-sm text-error', !problem && 'hidden')}>
+          {problem ? tAll(problem) : ''}
         </p>
         <button type="button" onClick={() => void logout()} disabled={busy} className={quietButton}>
           {busy ? t('ready.loggingOut') : t('ready.logout')}

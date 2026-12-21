@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
+import { HeaderAccount } from './header-account';
 import { LanguageSwitcher } from './language-switcher';
 
 export async function SiteHeader() {
@@ -10,7 +11,10 @@ export async function SiteHeader() {
         <Link href="/" className="font-display text-title-lg text-primary">
           {t('name')}
         </Link>
-        <LanguageSwitcher />
+        <div className="flex flex-wrap items-center gap-gutter-sm">
+          <HeaderAccount />
+          <LanguageSwitcher />
+        </div>
       </div>
     </header>
   );
